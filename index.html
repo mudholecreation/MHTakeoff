@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MHTAKEOFF | PDF takeoff</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="./" title="MHTAKEOFF home"><span class="brand-mark"><i></i><i></i><i></i></span><span>MH<span class="brand-accent">TAKEOFF</span><small>ESTIMATING WORKSPACE</small></span></a>
+  <div class="project-name"><span class="document-icon">▤</span><div><strong id="fileName">Practice drawing</strong><small id="projectSub">Local workspace</small></div></div>
+  <div class="top-actions"><label class="button outline file">Open project<input id="projectInput" type="file" accept=".mhtakeoff,.json,application/json"></label><button id="saveProject" class="button outline" disabled>Save project</button><label class="button primary file"><span>＋</span> Open PDF<input id="pdfInput" type="file" accept=".pdf,application/pdf"></label></div>
+</header>
+<main class="workspace">
+  <nav class="rail" aria-label="Takeoff tools">
+    <div class="rail-caption">TOOLS</div>
+    <button class="tool" data-tool="pan" title="Pan (V)"><span class="tool-icon">✥</span><span>Pan</span><kbd>V</kbd></button>
+    <button class="tool" data-tool="calibrate" title="Calibrate scale (C)"><span class="tool-icon">↔</span><span>Scale</span><kbd>C</kbd></button>
+    <div class="rail-separator"></div>
+    <button class="tool selected" data-tool="shelf" title="Shelving (S)"><span class="tool-icon shelf-icon">≡</span><span>Shelves</span><kbd>S</kbd></button>
+    <button class="tool" data-tool="fixed" title="42-inch mirrors (M)"><span class="tool-icon fixed-icon">↕</span><span>42″ Mirror</span><kbd>M</kbd></button>
+    <button class="tool" data-tool="custom" title="Custom height mirrors (H)"><span class="tool-icon custom-icon">⤢</span><span>Custom<br>Mirror</span><kbd>H</kbd></button>
+    <button class="tool" data-tool="count" title="Count each (N)"><span class="tool-icon count-icon">⊕</span><span>Count</span><kbd>N</kbd></button>
+    <div class="rail-separator"></div>
+    <button class="tool" data-tool="select" title="Select a measurement (A)"><span class="tool-icon">↖</span><span>Select</span><kbd>A</kbd></button>
+    <button class="tool" id="undo" title="Undo last measurement (Ctrl+Z)" disabled><span class="tool-icon">↶</span><span>Undo</span></button>
+    <div class="rail-bottom"><button id="practice" class="rail-link">Practice plan</button><span>V1.0</span></div>
+  </nav>
+  <section class="drawing" aria-label="PDF drawing workspace">
+    <div class="canvas-toolbar">
+      <div class="page-nav"><button id="prev" class="icon-button" aria-label="Previous page">‹</button><input id="pageNumber" type="number" min="1" value="1" aria-label="Page number"><span id="pageCount">/ 2</span><button id="next" class="icon-button" aria-label="Next page">›</button></div>
+      <div class="toolbar-divider"></div>
+      <button class="icon-button" id="zoomOut" aria-label="Zoom out">−</button><span id="zoomLabel">100%</span><button class="icon-button" id="zoomIn" aria-label="Zoom in">+</button><button class="fit-button" id="fit">Fit page</button>
+      <div class="toolbar-spacer"></div>
+      <button id="scaleBadge" class="scale-badge uncalibrated"><span class="status-dot"></span><span id="scaleBadgeText">Scale not set</span></button>
+    </div>
+    <div class="context-bar">
+      <div class="context-main"><span class="tool-dot" id="contextDot"></span><div><strong id="toolTitle">Shelves</strong><span id="toolHint">Calibrate this sheet before measuring.</span></div></div>
+      <div id="scaleFields" class="inline-fields" hidden><label>Known length <input id="scaleFeet" aria-label="Known length feet" type="number" min="0" step="any" value="10"> ft</label><label><input id="scaleInches" aria-label="Known length inches" type="number" min="0" step="any" value="0"> in</label></div>
+      <button id="cancelPending" class="text-button" hidden>Cancel</button>
+    </div>
+    <div id="stage" class="stage"><div id="documentSpace" class="document-space"><div id="pageWrap" class="paper" hidden><canvas id="pdfCanvas" aria-label="PDF page"></canvas><canvas id="overlay" aria-label="Click and drag to measure"></canvas></div><div id="empty" class="empty"><div class="empty-mark">▤</div><h2>Open a PDF drawing</h2><p>Load your own architectural plan or practice with the included sample.</p><button id="emptyPractice" class="button primary">Open practice plan</button></div></div></div>
+    <div class="canvas-footer"><span id="status" role="status">Loading practice drawing…</span><span class="shift-hint"><kbd>Shift</kbd> Free-angle line</span><span id="cursorLength">—</span></div>
+  </section>
+  <aside class="summary-panel" aria-label="Takeoff summary">
+    <div class="summary-header"><div><h1>Takeoff</h1><p>All sheets · Live quantities</p></div><span id="itemCount" class="count-badge">0 items</span></div>
+    <div class="summary-scroll">
+      <section class="categories" id="categories"></section>
+      <section class="measurement-section"><div class="section-heading"><h2>Measurements</h2><select id="filter" aria-label="Filter measurements"><option value="all">All sheets</option><option value="page">This sheet</option></select></div><div id="measurements"></div></section>
+    </div>
+    <div class="estimate-footer">
+      <div class="total-label"><span>Estimated total</span><small>USD</small></div>
+      <div id="grandTotal" class="grand-total">$0.00</div>
+      <div class="export-buttons"><button id="csv" class="button primary" disabled>↓ Export CSV</button><button id="print" class="button outline dark-text" disabled>Print</button></div>
+      <button class="clear-button" id="clear" disabled>Clear takeoff</button>
+    </div>
+  </aside>
+</main>
+<dialog id="recalibrateDialog"><form method="dialog"><h2>Recalibrate this sheet?</h2><p>Existing measurements on this page will be recalculated using the new scale.</p><div class="dialog-actions"><button class="button outline dark-text" value="cancel">Cancel</button><button class="button primary" value="confirm">Apply scale</button></div></form></dialog>
+<section id="printReport" class="print-report"></section>
+<script type="module" src="app.js"></script>
+</body>
+</html>
