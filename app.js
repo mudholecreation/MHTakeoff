@@ -1,5 +1,5 @@
 import * as pdfjs from './vendor/pdfjs/pdf.min.mjs';
-import {TYPES,distance,constrained,feet,quantity,pointLineDistance,totals,validStackCount,isStack,shelfLineLabel,validVariable,customLineLabel,upgradeProject} from './measure.mjs';
+import {TYPES,distance,constrained,feet,quantity,pointLineDistance,totals,validStackCount,isStack,shelfLineLabel,validVariable,customLineLabel,upgradeProject} from './measure.mjs?v=1.3.1';
 const $=id=>document.getElementById(id);
 const base=new URL('./vendor/pdfjs/',import.meta.url);
 pdfjs.GlobalWorkerOptions.workerSrc=new URL('pdf.worker.min.mjs',base).href;
@@ -128,6 +128,7 @@ async function renderPage({fit=false}={}){
   await task.promise;if(seq!==state.sequence)return;
   state.renderTask=null;state.rendering=false;updateControls();draw();updateSummary();
   if(fit){stage.scrollTop=0;stage.scrollLeft=0}
+  return true;
  }catch(e){
   if(seq!==state.sequence||e.name==='RenderingCancelledException')return;
   state.rendering=false;setStatus('Unable to render page: '+e.message);console.error(e);
@@ -228,8 +229,7 @@ async function openPDF(bytes,name,project=null){
   state.selected=null;state.drag=null;
   for(const k of Object.keys(TYPES))$('rate-'+k).value=state.rates[k];
   if(old)old.destroy().catch(()=>{});
-  updateControls();updateSummary();await renderPage({fit:true});
-  setStatus('Drawing loaded. Calibrate each sheet before measuring.');
+  updateControls();updateSummary();if(await renderPage({fit:true}))setStatus('Drawing loaded. Calibrate each sheet before measuring.');
  }catch(e){console.error(e);setStatus('Could not open drawing: '+e.message)}
 }
 function download(blob,name){const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
@@ -275,15 +275,22 @@ $('projectInput').addEventListener('change',async e=>{
  const file=e.target.files[0];e.target.value='';if(!file||!allowReplace())return;
  try{const p=JSON.parse(await file.text());if(![1,2,3].includes(p.version)||typeof p.pdf!=='string')throw Error('Not an MHTakeoff project');const bytes=Uint8Array.from(atob(p.pdf),x=>x.charCodeAt(0));await openPDF(bytes,p.name,p)}catch(err){setStatus('Unable to open project: '+err.message)}
 });
-$('pdfInput').addEventListener('change',async e=>{
- const file=e.target.files[0];e.target.value='';if(!file||!allowReplace())return;await openPDF(await file.arrayBuffer(),file.name)
-});
+async function handlePDFSelection(e){
+ const input=e.currentTarget;
+ const file=input.files?.[0];
+ input.value='';
+ if(!file||!allowReplace())return;
+ try{
+  setStatus('Reading '+file.name+'…');
+  await openPDF(await file.arrayBuffer(),file.name);
+ }catch(err){console.error(err);setStatus('Could not read PDF: '+err.message)}
+}
+for(const id of ['pdfInput','emptyPdfInput'])$(id).addEventListener('change',handlePDFSelection);
 for(const button of document.querySelectorAll('.tool[data-tool]'))button.addEventListener('click',()=>selectTool(button.dataset.tool));
 $('scaleBadge').onclick=()=>selectTool('calibrate');$('cancelPending').onclick=()=>selectTool(state.tool==='calibrate'?state.previousTool:state.tool);
 $('prev').onclick=()=>goPage(state.page-1);$('next').onclick=()=>goPage(state.page+1);$('pageNumber').onchange=e=>goPage(e.target.value);
 $('zoomIn').onclick=()=>zoomBy(1.25);$('zoomOut').onclick=()=>zoomBy(.8);$('fit').onclick=()=>renderPage({fit:true});
 $('undo').onclick=undo;$('filter').onchange=updateSummary;$('csv').onclick=exportCSV;$('print').onclick=makePrint;$('saveProject').onclick=saveProject;
-$('emptyOpenPDF').onclick=()=>$('pdfInput').click();
 $('clear').onclick=()=>{if(!confirm('Remove all measurements from this takeoff? Your page scales and prices will remain.'))return;state.items=[];state.selected=null;state.dirty=true;updateSummary();updateTool();draw();setStatus('Measurements cleared. Page scales and prices retained.')};
 $('measurements').addEventListener('click',e=>{
  const del=e.target.closest('[data-delete]');if(del){removeItem(Number(del.dataset.delete));return}

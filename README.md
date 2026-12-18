@@ -1,4 +1,4 @@
-# MHTakeoff — Version 1.3
+# MHTakeoff — Version 1.3.1
 
 A line-based PDF takeoff and pricing tool designed for mirrors, shelving, and counted items. No subscription, server database, API key or AI token is required.
 
