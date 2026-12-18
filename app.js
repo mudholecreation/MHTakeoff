@@ -6,7 +6,7 @@ pdfjs.GlobalWorkerOptions.workerSrc=new URL('pdf.worker.min.mjs',base).href;
 const canvas=$('pdfCanvas'), overlay=$('overlay'), ctx=overlay.getContext('2d'), stage=$('stage');
 const format=(n,d=2)=>Number(n||0).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
 const currency=n=>Number(n||0).toLocaleString('en-US',{style:'currency',currency:'USD'});
-const state={pdf:null,bytes:null,name:'Practice drawing',page:1,zoom:1,pageSize:null,scales:{},items:[],rates:{shelf:0,fixed:0,custom:0,legacyMirror:0,count:0},tool:'shelf',drag:null,selected:null,nextId:1,rendering:false,dirty:false,sequence:0,renderTask:null,opened:0,previousTool:'shelf'};
+const state={pdf:null,bytes:null,name:'No drawing loaded',page:1,zoom:1,pageSize:null,scales:{},items:[],rates:{shelf:0,fixed:0,custom:0,legacyMirror:0,count:0},tool:'shelf',drag:null,selected:null,nextId:1,rendering:false,dirty:false,sequence:0,renderTask:null,opened:0,previousTool:'shelf'};
 let pixelRatio=1;
 const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const currentScale=()=>Number(state.scales[state.page]?.factor||0);
@@ -26,7 +26,8 @@ function updateTool(){
  $('customFields').hidden=state.tool!=='custom';
  $('cancelPending').hidden=state.tool!=='calibrate';
  let hint='';
- if(state.tool==='pan')hint='Click and drag to move around the drawing.';
+ if(!state.pdf)hint='Open a PDF drawing to start.';
+ else if(state.tool==='pan')hint='Click and drag to move around the drawing.';
  else if(state.tool==='select')hint='Click a measurement line to select it; press Delete to remove it.';
  else if(state.tool==='calibrate')hint='Enter a known distance, then click and drag along its dimension line.';
  else if(state.tool==='count')hint='Click once for each item you want to count.';
@@ -46,13 +47,13 @@ function updateControls(){
  $('prev').disabled=!state.pdf||state.page<=1;
  $('next').disabled=!state.pdf||state.page>=state.pdf.numPages;
  $('pageNumber').disabled=!state.pdf;
- $('pageNumber').value=state.page;
+ $('pageNumber').value=state.pdf?state.page:'';
  $('pageNumber').max=state.pdf?.numPages||1;
  $('pageCount').textContent='/ '+(state.pdf?.numPages||0);
  $('zoomLabel').textContent=Math.round(state.zoom*100)+'%';
  ['zoomIn','zoomOut','fit','saveProject'].forEach(id=>$(id).disabled=!state.pdf);
  $('fileName').textContent=state.name;
- $('projectSub').textContent=state.name==='Practice drawing'?'Sample PDF · private workspace':'PDF processed locally';
+ $('projectSub').textContent=state.pdf?'PDF processed locally':'Local workspace';
  updateTool();
 }
 function updateSummary(){
@@ -231,11 +232,6 @@ async function openPDF(bytes,name,project=null){
   setStatus('Drawing loaded. Calibrate each sheet before measuring.');
  }catch(e){console.error(e);setStatus('Could not open drawing: '+e.message)}
 }
-async function practice(force=false){
- if(!force&&!allowReplace())return;
- try{const response=await fetch('./practice-plan.pdf');if(!response.ok)throw Error('Practice PDF missing');await openPDF(await response.arrayBuffer(),'Practice drawing')}
- catch(e){setStatus('Could not load practice drawing. Choose Open PDF instead.');console.error(e)}
-}
 function download(blob,name){const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 function basename(){return state.name.replace(/\.pdf$/i,'').replace(/[^\w .-]/g,'_')||'MHTakeoff'}
 function csvCell(v){let s=String(v??'');if(/^[=+@-]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'}
@@ -287,7 +283,7 @@ $('scaleBadge').onclick=()=>selectTool('calibrate');$('cancelPending').onclick=(
 $('prev').onclick=()=>goPage(state.page-1);$('next').onclick=()=>goPage(state.page+1);$('pageNumber').onchange=e=>goPage(e.target.value);
 $('zoomIn').onclick=()=>zoomBy(1.25);$('zoomOut').onclick=()=>zoomBy(.8);$('fit').onclick=()=>renderPage({fit:true});
 $('undo').onclick=undo;$('filter').onchange=updateSummary;$('csv').onclick=exportCSV;$('print').onclick=makePrint;$('saveProject').onclick=saveProject;
-$('practice').onclick=()=>practice();$('emptyPractice').onclick=()=>practice();
+$('emptyOpenPDF').onclick=()=>$('pdfInput').click();
 $('clear').onclick=()=>{if(!confirm('Remove all measurements from this takeoff? Your page scales and prices will remain.'))return;state.items=[];state.selected=null;state.dirty=true;updateSummary();updateTool();draw();setStatus('Measurements cleared. Page scales and prices retained.')};
 $('measurements').addEventListener('click',e=>{
  const del=e.target.closest('[data-delete]');if(del){removeItem(Number(del.dataset.delete));return}
@@ -309,4 +305,4 @@ window.addEventListener('keydown',e=>{
 window.addEventListener('keyup',e=>{if(e.key==='Shift')updateDrag(false)});
 window.addEventListener('blur',()=>{if(state.drag)cancelDrag()});
 window.addEventListener('beforeunload',e=>{if(state.dirty){e.preventDefault();e.returnValue=''}});
-initializeCategories();updateControls();updateSummary();practice(true);
+initializeCategories();updateControls();updateSummary();

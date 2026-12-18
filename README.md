@@ -1,4 +1,4 @@
-# MHTakeoff — Version 1.2
+# MHTakeoff — Version 1.3
 
 A line-based PDF takeoff and pricing tool designed for mirrors, shelving, and counted items. No subscription, server database, API key or AI token is required.
 
@@ -8,9 +8,8 @@ A line-based PDF takeoff and pricing tool designed for mirrors, shelving, and co
 2. To run on your own computer, serve the directory with a static HTTP server (do not double-click index.html; modern browsers restrict local JavaScript modules and PDF workers).
    - With Python installed: open Terminal or Command Prompt in the extracted directory and run `python -m http.server 8000` (or `python3 -m http.server 8000`).
    - Open `http://localhost:8000` in a recent Chrome or Edge browser.
-3. A two-page practice plan loads automatically. Click **Scale**, enter 10 ft and 0 in, then click-drag along the reference dimension labeled 10'-0".
-4. Click a tool on the left and drag a line. The right panel updates immediately.
-5. Use **Open PDF** to load your own construction drawing.
+3. Click **Open PDF** to load your construction drawing. Set the scale using a known plan dimension.
+4. Select a measurement tool on the left and drag the line. The right panel updates automatically.
 
 ## Tools
 
@@ -18,7 +17,7 @@ A line-based PDF takeoff and pricing tool designed for mirrors, shelving, and co
 |---|---|
 | Scale | Calibrate each PDF sheet against a known written length in feet and inches. |
 | Shelves (S) | Drag one length line for linear feet (LF). |
-| Stacks (T) | Enter a whole-number Stack Count (default 2), then drag one shelf length. Quantity = count × length, added to Shelving LF. The line displays the count, e.g. 5x 6.00 ft. |
+| Stacks (T) | Enter a whole-number Stack Count (default 5), then drag one shelf length. Quantity = count × length, added to Shelving LF. The line displays the count, e.g. 5x 6.00 ft. |
 | 42″ Mirror (M) | Drag one width line. Uses a fixed 42-inch (3.5 ft) height; quantity = width × 3.5 SF. |
 | Custom (H) | Enter a positive Variable (decimals allowed, default 1), then drag a single line. Quantity = length × Variable (LF). The Custom category has its own rate per LF and total. |
 | Count (N) | Click to count one each (EA). |
@@ -29,15 +28,6 @@ A line-based PDF takeoff and pricing tool designed for mirrors, shelving, and co
 Normal dragging locks to whichever is closer: horizontal or vertical. Hold **Shift** during the drag to measure at any angle. Release Shift to return to horizontal/vertical locking.
 
 The quantities and prices on the right cover **all pages** in the current PDF. Each sheet has its own calibration. When you recalibrate a page, existing quantities on that page are updated. Only one scale per page is supported; if a page includes multiple differently scaled details, do not measure across them without separating those details into their own pages or manually checking dimensions.
-
-### Practice targets
-
-- Page 1: the 10 ft calibration line; one 12 ft shelf, a 6 ft wide × 42 in mirror (21 SF), and an 8 ft wide dimension you can use to practice the Custom LF tool.
-- Page 2: its own 10 ft reference; shelves of 8 ft and 6 ft, and a diagonal example.
-
-To practice Stacks, select Stacks, enter 5, and measure the 12 ft shelf: it adds 60 LF to Shelving and the line reads 5x 12.00 ft. Each measurement stores its count independently. Change it to 2 for a high/low shelf without altering prior lines.
-
-To practice Custom, select Custom, enter 2.5 in Variable, and draw along a 6 ft line. The label reads 2.5x 6.00 ft and adds 15 LF to Custom, not Shelving. The Variable is stored with each individual line.
 
 Set prices in the right panel. All prices start at zero so you can enter approved company rates. The tool uses unrounded measurement quantities for multiplication, but displayed quantities are rounded to two decimal places.
 
@@ -55,7 +45,7 @@ The app is a static website and can be deployed on compatible static hosting. Be
 
 ### Recommended: GitHub Desktop
 1. Create a local repository named MHTakeoff in GitHub Desktop.
-2. Copy everything inside the extracted MHTakeoff folder into the repository root. The root should contain index.html, styles.css, app.js, measure.mjs, practice-plan.pdf, vendor/, and this README.
+2. Copy everything inside the extracted MHTakeoff folder into the repository root. The root should contain index.html, styles.css, app.js, measure.mjs, vendor/, and this README.
 3. Commit the files, then publish the repository to GitHub. Free GitHub Pages on eligible public repositories makes source code public; do not include private data.
 4. In the GitHub repository, go to Settings → Pages → Build and deployment → Deploy from a branch.
 5. Choose main and / (root), then Save. The Pages settings will show the published URL when deployment completes.
