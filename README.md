@@ -1,10 +1,10 @@
-# MHTAKEOFF — Version 1
+# MHTakeoff — Version 1.1
 
 A line-based PDF takeoff and pricing tool designed for mirrors, shelving, and counted items. No subscription, server database, API key or AI token is required.
 
 ## Quick start
 
-1. Extract the ZIP. Keep the entire contents of the MHTAKEOFF directory together.
+1. Extract the ZIP. Keep the entire contents of the MHTakeoff directory together.
 2. To run on your own computer, serve the directory with a static HTTP server (do not double-click index.html; modern browsers restrict local JavaScript modules and PDF workers).
    - With Python installed: open Terminal or Command Prompt in the extracted directory and run `python -m http.server 8000` (or `python3 -m http.server 8000`).
    - Open `http://localhost:8000` in a recent Chrome or Edge browser.
@@ -18,6 +18,7 @@ A line-based PDF takeoff and pricing tool designed for mirrors, shelving, and co
 |---|---|
 | Scale | Calibrate each PDF sheet against a known written length in feet and inches. |
 | Shelves (S) | Drag one length line for linear feet (LF). |
+| Stacks (T) | Enter a whole-number Stack Count (default 2), then drag one shelf length. Quantity = count × length, added to Shelving LF. The line displays the count, e.g. 5x 6.00 ft. |
 | 42″ Mirror (M) | Drag one width line. Uses a fixed 42-inch (3.5 ft) height; quantity = width × 3.5 SF. |
 | Custom Mirror (H) | Drag the width line, then a second height line on the same sheet. Quantity = width × height SF. No rectangle drawing. |
 | Count (N) | Click to count one each (EA). |
@@ -34,13 +35,15 @@ The quantities and prices on the right cover **all pages** in the current PDF. E
 - Page 1: the 10 ft calibration line; one 12 ft shelf, a 6 ft wide × 42 in mirror (21 SF), and an 8 × 4 ft custom mirror (32 SF).
 - Page 2: its own 10 ft reference; shelves of 8 ft and 6 ft, and a diagonal example.
 
+To practice Stacks, select Stacks, enter 5, and measure the 12 ft shelf: it adds 60 LF to Shelving and the line reads 5x 12.00 ft. Each measurement stores its count independently. Change it to 2 for a high/low shelf without altering prior lines.
+
 Set prices in the right panel. All prices start at zero so you can enter approved company rates. The tool uses unrounded measurement quantities for multiplication, but displayed quantities are rounded to two decimal places.
 
 ## Save, export, and print
 
 - **Save project:** downloads a .mhtakeoff project file containing the original PDF, scales, measurements and prices. Keep this file private; it contains your drawing.
-- **Open project:** restores a saved .mhtakeoff file.
-- **Export CSV:** downloads line-item quantities, rates, totals and estimated total.
+- **Open project:** restores a saved .mhtakeoff file. Older projects remain readable. Projects with stacks use version 2 and must be reopened with Version 1.1 or later so the multiplier is not lost.
+- **Export CSV:** downloads line-item quantities, rates, totals and estimated total, including a Stack Count column and the original single-shelf length.
 - **Print:** opens a print-friendly estimate (not a marked-up drawing).
 - Projects are not automatically saved to the cloud. Save explicitly before closing or opening another PDF.
 
@@ -49,21 +52,21 @@ Set prices in the right panel. All prices start at zero so you can enter approve
 The app is a static website and can be deployed on compatible static hosting. Before using GitHub Pages for a work-related tool, check its terms and your employer's permission to publish the code. Never put customer drawings or .mhtakeoff job files in a public repository.
 
 ### Recommended: GitHub Desktop
-1. Create a local repository named MHTAKEOFF in GitHub Desktop.
-2. Copy everything inside the extracted MHTAKEOFF folder into the repository root. The root should contain index.html, styles.css, app.js, measure.mjs, practice-plan.pdf, vendor/, and this README.
+1. Create a local repository named MHTakeoff in GitHub Desktop.
+2. Copy everything inside the extracted MHTakeoff folder into the repository root. The root should contain index.html, styles.css, app.js, measure.mjs, practice-plan.pdf, vendor/, and this README.
 3. Commit the files, then publish the repository to GitHub. Free GitHub Pages on eligible public repositories makes source code public; do not include private data.
 4. In the GitHub repository, go to Settings → Pages → Build and deployment → Deploy from a branch.
 5. Choose main and / (root), then Save. The Pages settings will show the published URL when deployment completes.
 
 ### Alternative: Git command line
-Create an empty repository, then from inside the extracted MHTAKEOFF directory:
+Create an empty repository, then from inside the extracted MHTakeoff directory:
 
 ```sh
 git init
 git add .
-git commit -m "Initial MHTAKEOFF version"
+git commit -m "Initial MHTakeoff version"
 git branch -M main
-git remote add origin https://github.com/YOUR-USERNAME/MHTAKEOFF.git
+git remote add origin https://github.com/YOUR-USERNAME/MHTakeoff.git
 git push -u origin main
 ```
 

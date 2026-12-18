@@ -7,11 +7,14 @@ export const TYPES={
 export function distance(a,b){return Math.hypot(b.x-a.x,b.y-a.y)}
 export function constrained(a,b,shift){if(shift)return {...b};return Math.abs(b.x-a.x)>=Math.abs(b.y-a.y)?{x:b.x,y:a.y}:{x:a.x,y:b.y}}
 export function feet(line,scale){return distance(line.a,line.b)*scale}
+export function validStackCount(n){return Number.isSafeInteger(n)&&n>=1}
+export function isStack(item){return item.type==='shelf'&&validStackCount(item.stackCount)}
+export function shelfLineLabel(length,stackCount,formatLength){return (validStackCount(stackCount)?stackCount+'x ':'')+formatLength(length)+' ft'}
 export function quantity(item,scales){
  if(item.type==='count')return 1;
  const scale=Number(scales[item.page]);if(!(scale>0))return 0;
  const length=feet(item.lines[0],scale);
- return item.type==='shelf'?length:item.type==='fixed'?length*3.5:length*feet(item.lines[1],scale);
+ return item.type==='shelf'?length*(isStack(item)?item.stackCount:1):item.type==='fixed'?length*3.5:length*feet(item.lines[1],scale);
 }
 export function pointLineDistance(p,a,b){
  const dx=b.x-a.x,dy=b.y-a.y,den=dx*dx+dy*dy;

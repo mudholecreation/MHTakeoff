@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MHTAKEOFF | PDF takeoff</title>
+<title>MHTakeoff | PDF takeoff</title>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <header class="topbar">
-  <a class="brand" href="./" title="MHTAKEOFF home"><span class="brand-mark"><i></i><i></i><i></i></span><span>MH<span class="brand-accent">TAKEOFF</span><small>ESTIMATING WORKSPACE</small></span></a>
+  <a class="brand" href="./" title="MHTakeoff home"><span class="brand-mark"><i></i><i></i><i></i></span><span>MH<span class="brand-accent">Takeoff</span><small>ESTIMATING WORKSPACE</small></span></a>
   <div class="project-name"><span class="document-icon">▤</span><div><strong id="fileName">Practice drawing</strong><small id="projectSub">Local workspace</small></div></div>
   <div class="top-actions"><label class="button outline file">Open project<input id="projectInput" type="file" accept=".mhtakeoff,.json,application/json"></label><button id="saveProject" class="button outline" disabled>Save project</button><label class="button primary file"><span>＋</span> Open PDF<input id="pdfInput" type="file" accept=".pdf,application/pdf"></label></div>
 </header>
@@ -19,13 +19,14 @@
     <button class="tool" data-tool="calibrate" title="Calibrate scale (C)"><span class="tool-icon">↔</span><span>Scale</span><kbd>C</kbd></button>
     <div class="rail-separator"></div>
     <button class="tool selected" data-tool="shelf" title="Shelving (S)"><span class="tool-icon shelf-icon">≡</span><span>Shelves</span><kbd>S</kbd></button>
+    <button class="tool" data-tool="stack" title="Stacks (T)"><span class="tool-icon shelf-icon">▤</span><span>Stacks</span><kbd>T</kbd></button>
     <button class="tool" data-tool="fixed" title="42-inch mirrors (M)"><span class="tool-icon fixed-icon">↕</span><span>42″ Mirror</span><kbd>M</kbd></button>
     <button class="tool" data-tool="custom" title="Custom height mirrors (H)"><span class="tool-icon custom-icon">⤢</span><span>Custom<br>Mirror</span><kbd>H</kbd></button>
     <button class="tool" data-tool="count" title="Count each (N)"><span class="tool-icon count-icon">⊕</span><span>Count</span><kbd>N</kbd></button>
     <div class="rail-separator"></div>
     <button class="tool" data-tool="select" title="Select a measurement (A)"><span class="tool-icon">↖</span><span>Select</span><kbd>A</kbd></button>
     <button class="tool" id="undo" title="Undo last measurement (Ctrl+Z)" disabled><span class="tool-icon">↶</span><span>Undo</span></button>
-    <div class="rail-bottom"><button id="practice" class="rail-link">Practice plan</button><span>V1.0</span></div>
+    <div class="rail-bottom"><button id="practice" class="rail-link">Practice plan</button><span>V1.1</span></div>
   </nav>
   <section class="drawing" aria-label="PDF drawing workspace">
     <div class="canvas-toolbar">
@@ -38,6 +39,7 @@
     <div class="context-bar">
       <div class="context-main"><span class="tool-dot" id="contextDot"></span><div><strong id="toolTitle">Shelves</strong><span id="toolHint">Calibrate this sheet before measuring.</span></div></div>
       <div id="scaleFields" class="inline-fields" hidden><label>Known length <input id="scaleFeet" aria-label="Known length feet" type="number" min="0" step="any" value="10"> ft</label><label><input id="scaleInches" aria-label="Known length inches" type="number" min="0" step="any" value="0"> in</label></div>
+      <div id="stackFields" class="inline-fields" hidden><label>Stack Count <input id="stackCount" aria-label="Stack Count" type="number" min="1" step="1" value="2" inputmode="numeric" required></label></div>
       <button id="cancelPending" class="text-button" hidden>Cancel</button>
     </div>
     <div id="stage" class="stage"><div id="documentSpace" class="document-space"><div id="pageWrap" class="paper" hidden><canvas id="pdfCanvas" aria-label="PDF page"></canvas><canvas id="overlay" aria-label="Click and drag to measure"></canvas></div><div id="empty" class="empty"><div class="empty-mark">▤</div><h2>Open a PDF drawing</h2><p>Load your own architectural plan or practice with the included sample.</p><button id="emptyPractice" class="button primary">Open practice plan</button></div></div></div>
