@@ -29,16 +29,48 @@ export function pointLineDistance(p,a,b){
  const t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/den));
  return distance(p,{x:a.x+t*dx,y:a.y+t*dy});
 }
-export function totals(items,scales,rates){
+export const DEFAULT_COUNT_NAME='Counted items';
+export function normalizeCountName(name){return typeof name==='string'?name.trim().replace(/\s+/g,' '):''}
+export function validCountName(name){return normalizeCountName(name).length>0&&normalizeCountName(name).length<=80}
+export function countKey(name){return normalizeCountName(name).toLowerCase()}
+export function countName(item){return normalizeCountName(item.itemName)||DEFAULT_COUNT_NAME}
+export function itemLabel(item){return item.type==='count'?countName(item):TYPES[item.type].label}
+export function rateForItem(item,rates,countRates={}){
+ if(item.type!=='count')return Math.max(0,Number(rates[item.type])||0);
+ const key=countKey(countName(item));
+ if(Object.hasOwn(countRates,key))return Math.max(0,Number(countRates[key])||0);
+ return key===countKey(DEFAULT_COUNT_NAME)?Math.max(0,Number(rates.count)||0):0;
+}
+export function countGroups(items,rates,countRates={}){
+ const groups=new Map();
+ for(const i of items){
+  if(i.type!=='count')continue;
+  const name=countName(i),key=countKey(name);
+  if(!groups.has(key))groups.set(key,{key,name,qty:0,rate:rateForItem(i,rates,countRates)});
+  groups.get(key).qty++;
+ }
+ return [...groups.values()].map(g=>({...g,amount:g.qty*g.rate}));
+}
+export function totals(items,scales,rates,countRates={}){
  const result=Object.fromEntries(Object.keys(TYPES).map(k=>[k,{qty:0,count:0,amount:0}]));
- for(const item of items){const row=result[item.type];if(!row)continue;row.count++;row.qty+=quantity(item,scales);}
- for(const k of Object.keys(result))result[k].amount=result[k].qty*Math.max(0,Number(rates[k])||0);
+ for(const item of items){
+  const row=result[item.type];if(!row)continue;
+  const qty=quantity(item,scales);row.count++;row.qty+=qty;
+  row.amount+=qty*rateForItem(item,rates,countRates);
+ }
  return result;
 }
 
-// Old custom mirrors represented square footage, never reinterpret them as LF.
+// Keep legacy SF mirrors and unnamed counts intact when opening older files.
 export function upgradeProject(project){
- if(project.version===3)return project;
- return {...project,version:3,items:project.items.map(i=>i.type==='custom'?{...i,type:'legacyMirror'}:i),
-  rates:{...project.rates,legacyMirror:project.rates.custom,custom:0}};
+ if(project.version===4)return project;
+ const older=project.version<3;
+ const items=project.items.map(i=>{
+  if(older&&i.type==='custom')return {...i,type:'legacyMirror'};
+  if(i.type==='count')return {...i,itemName:DEFAULT_COUNT_NAME};
+  return i;
+ });
+ return {...project,version:4,items,
+  rates:older?{...project.rates,legacyMirror:project.rates.custom,custom:0}:project.rates,
+  countRates:{[countKey(DEFAULT_COUNT_NAME)]:project.rates.count||0}};
 }

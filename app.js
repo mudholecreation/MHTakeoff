@@ -1,12 +1,12 @@
 import * as pdfjs from './vendor/pdfjs/pdf.min.mjs';
-import {TYPES,distance,constrained,feet,quantity,pointLineDistance,totals,validStackCount,isStack,shelfLineLabel,validVariable,customLineLabel,upgradeProject} from './measure.mjs?v=1.3.1';
+import {TYPES,distance,constrained,feet,quantity,pointLineDistance,totals,validStackCount,isStack,shelfLineLabel,validVariable,customLineLabel,upgradeProject,normalizeCountName,validCountName,countKey,countName,itemLabel,countGroups,rateForItem} from './measure.mjs?v=1.4';
 const $=id=>document.getElementById(id);
 const base=new URL('./vendor/pdfjs/',import.meta.url);
 pdfjs.GlobalWorkerOptions.workerSrc=new URL('pdf.worker.min.mjs',base).href;
 const canvas=$('pdfCanvas'), overlay=$('overlay'), ctx=overlay.getContext('2d'), stage=$('stage');
 const format=(n,d=2)=>Number(n||0).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
 const currency=n=>Number(n||0).toLocaleString('en-US',{style:'currency',currency:'USD'});
-const state={pdf:null,bytes:null,name:'No drawing loaded',page:1,zoom:1,pageSize:null,scales:{},items:[],rates:{shelf:0,fixed:0,custom:0,legacyMirror:0,count:0},tool:'shelf',drag:null,selected:null,nextId:1,rendering:false,dirty:false,sequence:0,renderTask:null,opened:0,previousTool:'shelf'};
+const state={pdf:null,bytes:null,name:'No drawing loaded',page:1,zoom:1,pageSize:null,scales:{},items:[],rates:{shelf:0,fixed:0,custom:0,legacyMirror:0,count:0},countRates:Object.create(null),tool:'shelf',drag:null,selected:null,nextId:1,rendering:false,dirty:false,sequence:0,renderTask:null,opened:0,previousTool:'shelf'};
 let pixelRatio=1;
 const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const currentScale=()=>Number(state.scales[state.page]?.factor||0);
@@ -14,8 +14,26 @@ const factors=()=>Object.fromEntries(Object.entries(state.scales).map(([p,s])=>[
 const setStatus=s=>$('status').textContent=s;
 const categoryLabels={shelf:'Shelves',stack:'Stacks',fixed:'42″ Mirror',custom:'Custom',count:'Count each',calibrate:'Calibrate scale',pan:'Pan drawing',select:'Select measurement'};
 function initializeCategories(){
- $('categories').innerHTML=Object.entries(TYPES).map(([id,t])=>`<article id="category-${id}" class="category" ${id==='legacyMirror'?'hidden':''} style="--category:${t.color}"><div class="category-top"><div class="category-name"><span class="dot"></span>${escape(t.label)}</div><span id="count-${id}" class="category-count">0 items</span></div><div class="quantity"><span id="qty-${id}">0.00</span><small>${t.unit}</small></div><div class="rate-row"><label class="rate-input">$ <input id="rate-${id}" type="number" value="0" min="0" step="0.01" aria-label="${escape(t.label)} price per ${t.unit}"> / ${t.unit}</label><span class="subtotal" id="subtotal-${id}">$0.00</span></div></article>`).join('');
- for(const id of Object.keys(TYPES))$('rate-'+id).addEventListener('input',e=>{state.rates[id]=Math.max(0,Number(e.target.value)||0);state.dirty=true;updateSummary()});
+ $('categories').innerHTML=Object.entries(TYPES).filter(([id])=>id!=='count').map(([id,t])=>`<article id="category-${id}" class="category" ${id==='legacyMirror'?'hidden':''} style="--category:${t.color}"><div class="category-top"><div class="category-name"><span class="dot"></span>${escape(t.label)}</div><span id="count-${id}" class="category-count">0 items</span></div><div class="quantity"><span id="qty-${id}">0.00</span><small>${t.unit}</small></div><div class="rate-row"><label class="rate-input">$ <input id="rate-${id}" type="number" value="0" min="0" step="0.01" aria-label="${escape(t.label)} price per ${t.unit}"> / ${t.unit}</label><span class="subtotal" id="subtotal-${id}">$0.00</span></div></article>`).join('')+'<div id="countCategories" class="count-categories" hidden></div>';
+ for(const id of Object.keys(TYPES).filter(k=>k!=='count'))$('rate-'+id).addEventListener('input',e=>{state.rates[id]=Math.max(0,Number(e.target.value)||0);state.dirty=true;updateSummary()});
+}
+let countCardSignature='';
+function updateCountCards(groups){
+ const container=$('countCategories'),signature=JSON.stringify(groups.map(g=>[g.key,g.name]));
+ container.hidden=!groups.length;
+ if(signature!==countCardSignature){
+  countCardSignature=signature;
+  container.innerHTML=groups.map((g,n)=>`<article class="category" style="--category:${TYPES.count.color}"><div class="category-top"><div class="category-name"><span class="dot"></span>${escape(g.name)}</div></div><div class="quantity"><span id="named-qty-${n}">0</span><small>EA</small></div><div class="rate-row"><label class="rate-input">$ <input id="named-rate-${n}" type="number" value="${g.rate}" min="0" step="0.01" aria-label="${escape(g.name)} price per EA"> / EA</label><span class="subtotal" id="named-subtotal-${n}">$0.00</span></div></article>`).join('');
+  groups.forEach((g,n)=>$('named-rate-'+n).addEventListener('input',e=>{
+   state.countRates[g.key]=Math.max(0,Number(e.target.value)||0);state.dirty=true;updateSummary()
+  }));
+  $('countItemNames').innerHTML=groups.map(g=>`<option value="${escape(g.name)}"></option>`).join('');
+ }
+ groups.forEach((g,n)=>{
+  $('named-qty-'+n).textContent=format(g.qty,0);
+  $('named-subtotal-'+n).textContent=currency(g.amount);
+  const rate=$('named-rate-'+n);if(document.activeElement!==rate)rate.value=g.rate;
+ });
 }
 function updateTool(){
  document.querySelectorAll('.tool[data-tool]').forEach(b=>{b.classList.toggle('selected',b.dataset.tool===state.tool);b.setAttribute('aria-pressed',b.dataset.tool===state.tool?'true':'false')});
@@ -24,13 +42,14 @@ function updateTool(){
  $('scaleFields').hidden=state.tool!=='calibrate';
  $('stackFields').hidden=state.tool!=='stack';
  $('customFields').hidden=state.tool!=='custom';
+ $('countFields').hidden=state.tool!=='count';
  $('cancelPending').hidden=state.tool!=='calibrate';
  let hint='';
  if(!state.pdf)hint='Open a PDF drawing to start.';
  else if(state.tool==='pan')hint='Click and drag to move around the drawing.';
  else if(state.tool==='select')hint='Click a measurement line to select it; press Delete to remove it.';
  else if(state.tool==='calibrate')hint='Enter a known distance, then click and drag along its dimension line.';
- else if(state.tool==='count')hint='Click once for each item you want to count.';
+ else if(state.tool==='count')hint='Enter an Item name, then click once for each item. Switch names to count another item.';
  else if(!currentScale())hint='Set the drawing scale before measuring. Click Scale.';
  else if(state.tool==='stack')hint='Enter the stack count, then drag one shelf length. Total LF = length × count.';
  else if(state.tool==='shelf')hint='Drag along the shelving length. Hold Shift for diagonal lines.';
@@ -57,19 +76,21 @@ function updateControls(){
  updateTool();
 }
 function updateSummary(){
- const f=factors(),all=totals(state.items,f,state.rates);
+ const f=factors(),all=totals(state.items,f,state.rates,state.countRates);
  for(const [k,t] of Object.entries(TYPES)){
+   if(k==='count')continue;
    const row=all[k];if(k==='legacyMirror')$('category-'+k).hidden=!row.count; $('qty-'+k).textContent=format(row.qty,k==='count'?0:2);
    $('count-'+k).textContent=row.count+' '+(row.count===1?'item':'items');
    $('subtotal-'+k).textContent=currency(row.amount);
  }
+ updateCountCards(countGroups(state.items,state.rates,state.countRates));
  $('grandTotal').textContent=currency(Object.values(all).reduce((sum,r)=>sum+r.amount,0));
  $('itemCount').textContent=state.items.length+' '+(state.items.length===1?'item':'items');
  const shown=state.items.filter(i=>$('filter').value!=='page'||i.page===state.page);
  $('measurements').innerHTML=shown.length?shown.map(i=>{
   const t=TYPES[i.type],q=quantity(i,f),s=Number(f[i.page]||0);
   const detail=isStack(i)?` · ${i.stackCount}x ${format(feet(i.lines[0],s))} ft`:i.type==='fixed'?` · ${format(feet(i.lines[0],s))} ft × 42″`:i.type==='custom'?` · ${customLineLabel(feet(i.lines[0],s),i.variable,format)}`:i.type==='legacyMirror'?` · ${format(feet(i.lines[0],s))} × ${format(feet(i.lines[1],s))} ft`:'';
-  return `<div class="measurement-row${i.id===state.selected?' active':''}" data-id="${i.id}" tabindex="0" role="button" aria-label="Select measurement ${i.id}"><span class="measurement-stripe" style="--category:${t.color}"></span><span class="measurement-info"><strong>${escape(isStack(i)?'Stacks':t.label)} #${i.id}</strong><small>Page ${i.page}${detail}</small></span><span class="measurement-qty">${format(q,i.type==='count'?0:2)} ${t.unit}</span><button class="delete-item" data-delete="${i.id}" title="Delete measurement ${i.id}" aria-label="Delete measurement ${i.id}">×</button></div>`;
+  return `<div class="measurement-row${i.id===state.selected?' active':''}" data-id="${i.id}" tabindex="0" role="button" aria-label="Select measurement ${i.id}"><span class="measurement-stripe" style="--category:${t.color}"></span><span class="measurement-info"><strong>${escape(isStack(i)?'Stacks':itemLabel(i))} #${i.id}</strong><small>Page ${i.page}${detail}</small></span><span class="measurement-qty">${format(q,i.type==='count'?0:2)} ${t.unit}</span><button class="delete-item" data-delete="${i.id}" title="Delete measurement ${i.id}" aria-label="Delete measurement ${i.id}">×</button></div>`;
  }).join(''):'<div class="measurement-placeholder">'+(state.items.length?'No measurements on this sheet.':'Your measurements will appear here as you mark up the plan.')+'</div>';
  for(const id of ['csv','print'])$(id).disabled=!state.items.length; $('undo').disabled=!state.items.length; $('clear').disabled=!state.items.length;
 }
@@ -98,7 +119,7 @@ function draw(){
   const color=TYPES[item.type].color, selected=state.selected===item.id;
   if(item.type==='count'){
    const p=item.point,x=p.x*state.zoom,y=p.y*state.zoom;
-   ctx.save();ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=selected?4:2;ctx.beginPath();ctx.arc(x,y,8,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.arc(x,y,3,0,Math.PI*2);ctx.fill();ctx.font='bold 11px system-ui';ctx.fillText('#'+item.id,x+10,y-9);ctx.restore();
+   ctx.save();ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=selected?4:2;ctx.beginPath();ctx.arc(x,y,8,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.arc(x,y,3,0,Math.PI*2);ctx.fill();ctx.font='bold 11px system-ui';ctx.fillText(countName(item)+' #'+item.id,x+10,y-9);ctx.restore();
   }else{
    item.lines.forEach((l,n)=>{const len=feet(l,scale),prefix=item.type==='legacyMirror'?(n===0?'W ':'H '):'';let label=item.type==='shelf'?shelfLineLabel(len,item.stackCount,format):item.type==='custom'?customLineLabel(len,item.variable,format):prefix+format(len)+' ft';if(item.type==='fixed')label+=' · '+format(quantity(item,factors()))+' SF';if(item.type==='legacyMirror'&&n===1)label+=' · '+format(quantity(item,factors()))+' SF';drawLine(l.a,l.b,color,label,selected?4.5:2.7);});
   }
@@ -148,13 +169,19 @@ function addItem(item){
  state.items.push({...item,id:state.nextId++,page:state.page});
  state.dirty=true;state.selected=null;draw();updateSummary();
  const i=state.items.at(-1),qty=quantity(i,factors());
- setStatus((isStack(i)?'Stacks ('+i.stackCount+'x '+format(feet(i.lines[0],currentScale()))+' ft)':(i.type==='custom'?'Custom ('+customLineLabel(feet(i.lines[0],currentScale()),i.variable,format)+')':TYPES[i.type].label))+' added: '+format(qty,i.type==='count'?0:2)+' '+TYPES[i.type].unit);
+ setStatus((isStack(i)?'Stacks ('+i.stackCount+'x '+format(feet(i.lines[0],currentScale()))+' ft)':(i.type==='custom'?'Custom ('+customLineLabel(feet(i.lines[0],currentScale()),i.variable,format)+')':itemLabel(i)))+' added: '+format(qty,i.type==='count'?0:2)+' '+TYPES[i.type].unit);
 }
 overlay.addEventListener('pointerdown',e=>{
  if(!state.pdf||state.rendering||e.button!==0||!state.pageSize)return;
  e.preventDefault();const p=point(e);
  if(state.tool==='select'){state.selected=hit(p);draw();updateSummary();setStatus(state.selected?'Selected #'+state.selected+'. Press Delete to remove.':'No measurement selected.');return}
- if(state.tool==='count'){addItem({type:'count',point:p,lines:[]});return}
+ if(state.tool==='count'){
+  const input=$('countItemName'),typed=normalizeCountName(input.value);
+  if(!validCountName(typed)){setStatus('Enter an Item name before counting.');input.focus();return}
+  const match=countGroups(state.items,state.rates,state.countRates).find(g=>g.key===countKey(typed));
+  const itemName=match?.name||typed;
+  input.value=itemName;addItem({type:'count',itemName,point:p,lines:[]});return;
+ }
  if(state.tool==='pan'){state.drag={kind:'pan',clientX:e.clientX,clientY:e.clientY,left:stage.scrollLeft,top:stage.scrollTop};overlay.style.cursor='grabbing'}
  else{
   if(state.tool!=='calibrate'&&!currentScale()){setStatus('Set the scale for this sheet before drawing a measurement.');selectTool('calibrate');return}
@@ -225,9 +252,9 @@ async function openPDF(bytes,name,project=null){
   state.sequence++;
   const old=state.pdf;
   state.pdf=pdf;state.bytes=data;state.name=name;
-  state.page=project?.page||1;state.zoom=1;state.scales=project?.scales||{};state.items=project?.items||[];state.rates={shelf:0,fixed:0,custom:0,legacyMirror:0,count:0,...project?.rates};state.nextId=Math.max(0,...state.items.map(i=>i.id))+1;state.dirty=false;
+  state.page=project?.page||1;state.zoom=1;state.scales=project?.scales||{};state.items=project?.items||[];state.rates={shelf:0,fixed:0,custom:0,legacyMirror:0,count:0,...project?.rates};state.countRates=Object.assign(Object.create(null),project?.countRates||{});$('countItemName').value='';state.nextId=Math.max(0,...state.items.map(i=>i.id))+1;state.dirty=false;
   state.selected=null;state.drag=null;
-  for(const k of Object.keys(TYPES))$('rate-'+k).value=state.rates[k];
+  for(const k of Object.keys(TYPES).filter(k=>k!=='count'))$('rate-'+k).value=state.rates[k];
   if(old)old.destroy().catch(()=>{});
   updateControls();updateSummary();if(await renderPage({fit:true}))setStatus('Drawing loaded. Calibrate each sheet before measuring.');
  }catch(e){console.error(e);setStatus('Could not open drawing: '+e.message)}
@@ -237,20 +264,21 @@ function basename(){return state.name.replace(/\.pdf$/i,'').replace(/[^\w .-]/g,
 function csvCell(v){let s=String(v??'');if(/^[=+@-]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'}
 function exportCSV(){
  const f=factors(),rows=[['Item','Category','Page','Width/Length (ft)','Height (ft)','Stack Count','Variable','Quantity','Unit','Rate (USD)','Total (USD)']];
- for(const i of state.items){const s=f[i.page]||0,q=quantity(i,f);rows.push([i.id,TYPES[i.type].label,i.page,i.type==='count'?'':feet(i.lines[0],s).toFixed(4),i.type==='fixed'?'3.5':i.type==='legacyMirror'?feet(i.lines[1],s).toFixed(4):'',isStack(i)?i.stackCount:'',i.type==='custom'?i.variable:'',q.toFixed(4),TYPES[i.type].unit,state.rates[i.type].toFixed(2),(q*state.rates[i.type]).toFixed(2)])}
- const t=totals(state.items,f,state.rates);rows.push([],['','','','','','','','','','Estimated total',Object.values(t).reduce((sum,r)=>sum+r.amount,0).toFixed(2)]);
+ for(const i of state.items){const s=f[i.page]||0,q=quantity(i,f),rate=rateForItem(i,state.rates,state.countRates);rows.push([i.id,itemLabel(i),i.page,i.type==='count'?'':feet(i.lines[0],s).toFixed(4),i.type==='fixed'?'3.5':i.type==='legacyMirror'?feet(i.lines[1],s).toFixed(4):'',isStack(i)?i.stackCount:'',i.type==='custom'?i.variable:'',q.toFixed(4),TYPES[i.type].unit,rate.toFixed(2),(q*rate).toFixed(2)])}
+ const t=totals(state.items,f,state.rates,state.countRates);rows.push([],['','','','','','','','','','Estimated total',Object.values(t).reduce((sum,r)=>sum+r.amount,0).toFixed(2)]);
  download(new Blob(['\uFEFF'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}),basename()+'-takeoff.csv');
 }
 function makePrint(){
- const t=totals(state.items,factors(),state.rates);
- $('printReport').innerHTML=`<h1>MHTakeoff — Estimate</h1><p>${escape(state.name)} · ${new Date().toLocaleDateString()}</p><table><thead><tr><th>Category</th><th>Quantity</th><th>Unit price</th><th>Total</th></tr></thead><tbody>${Object.entries(TYPES).filter(([k])=>k!=='legacyMirror'||t[k].count).map(([k,v])=>`<tr><td>${escape(v.label)}</td><td>${format(t[k].qty,k==='count'?0:2)} ${v.unit}</td><td>${currency(state.rates[k])}</td><td>${currency(t[k].amount)}</td></tr>`).join('')}</tbody></table><p class="print-total">Estimated total: ${currency(Object.values(t).reduce((sum,r)=>sum+r.amount,0))}</p><h2>Measurement details</h2><table><thead><tr><th>ID</th><th>Page</th><th>Category</th><th>Quantity</th></tr></thead><tbody>${state.items.map(i=>`<tr><td>${i.id}</td><td>${i.page}</td><td>${escape(isStack(i)?'Shelving · '+shelfLineLabel(feet(i.lines[0],factors()[i.page]),i.stackCount,format):i.type==='custom'?'Custom · '+customLineLabel(feet(i.lines[0],factors()[i.page]),i.variable,format):TYPES[i.type].label)}</td><td>${format(quantity(i,factors()),i.type==='count'?0:2)} ${TYPES[i.type].unit}</td></tr>`).join('')}</tbody></table><p>Verify scaled dimensions, product specifications and rates before issuing a quote.</p>`;
+ const t=totals(state.items,factors(),state.rates,state.countRates);
+ const summaryRows=[...Object.entries(TYPES).filter(([k])=>k!=='count'&&(k!=='legacyMirror'||t[k].count)).map(([k,v])=>({name:v.label,unit:v.unit,qty:t[k].qty,rate:state.rates[k],amount:t[k].amount})),...countGroups(state.items,state.rates,state.countRates).map(g=>({...g,unit:'EA'}))];
+ $('printReport').innerHTML=`<h1>MHTakeoff — Estimate</h1><p>${escape(state.name)} · ${new Date().toLocaleDateString()}</p><table><thead><tr><th>Category</th><th>Quantity</th><th>Unit price</th><th>Total</th></tr></thead><tbody>${summaryRows.map(v=>`<tr><td>${escape(v.name)}</td><td>${format(v.qty,v.unit==='EA'?0:2)} ${v.unit}</td><td>${currency(v.rate)}</td><td>${currency(v.amount)}</td></tr>`).join('')}</tbody></table><p class="print-total">Estimated total: ${currency(Object.values(t).reduce((sum,r)=>sum+r.amount,0))}</p><h2>Measurement details</h2><table><thead><tr><th>ID</th><th>Page</th><th>Category</th><th>Quantity</th></tr></thead><tbody>${state.items.map(i=>`<tr><td>${i.id}</td><td>${i.page}</td><td>${escape(isStack(i)?'Shelving · '+shelfLineLabel(feet(i.lines[0],factors()[i.page]),i.stackCount,format):i.type==='custom'?'Custom · '+customLineLabel(feet(i.lines[0],factors()[i.page]),i.variable,format):itemLabel(i))}</td><td>${format(quantity(i,factors()),i.type==='count'?0:2)} ${TYPES[i.type].unit}</td></tr>`).join('')}</tbody></table><p>Verify scaled dimensions, product specifications and rates before issuing a quote.</p>`;
  window.print();
 }
 function asBase64(bytes){let chunks=[];for(let i=0;i<bytes.length;i+=32768)chunks.push(String.fromCharCode(...bytes.subarray(i,i+32768)));return btoa(chunks.join(''))}
 function saveProject(){
  if(!state.bytes)return;
  try{
- const p={version:3,name:state.name,page:state.page,scales:state.scales,items:state.items,rates:state.rates,pdf:asBase64(state.bytes)};
+ const p={version:4,name:state.name,page:state.page,scales:state.scales,items:state.items,rates:state.rates,countRates:state.countRates,pdf:asBase64(state.bytes)};
  download(new Blob([JSON.stringify(p)],{type:'application/json'}),basename()+'.mhtakeoff');
  state.dirty=false;setStatus('Project download started. Keep it private; it includes the original PDF.');
  }catch(e){setStatus('Unable to save project: '+e.message)}
@@ -259,21 +287,25 @@ function validateProject(p,pages){
  const validPoint=o=>!!o&&Number.isFinite(o.x)&&Number.isFinite(o.y)&&o.x>=0&&o.y>=0;
  const validLine=l=>l&&validPoint(l.a)&&validPoint(l.b)&&distance(l.a,l.b)>0;
  const fail=()=>{throw Error('Invalid project file')};
- if(![1,2,3].includes(p.version)||typeof p.name!=='string'||!Number.isInteger(p.page)||p.page<1||p.page>pages||!Array.isArray(p.items)||!p.scales||!p.rates)fail();
+ if(![1,2,3,4].includes(p.version)||typeof p.name!=='string'||!Number.isInteger(p.page)||p.page<1||p.page>pages||!Array.isArray(p.items)||!p.scales||!p.rates)fail();
  for(const [key,s] of Object.entries(p.scales)){if(!Number.isInteger(+key)||+key<1||+key>pages||!Number.isFinite(s.factor)||s.factor<=0||!validLine(s.line)||!Number.isFinite(s.known)||s.known<=0)fail()}
  for(const k of Object.keys(TYPES)){if(k==='legacyMirror'&&p.version<3)continue;if(!Number.isFinite(p.rates[k])||p.rates[k]<0)fail()}
+ if(p.version===4){
+  if(!p.countRates||typeof p.countRates!=='object'||Array.isArray(p.countRates))fail();
+  for(const [key,rate] of Object.entries(p.countRates)){if(!validCountName(key)||countKey(key)!==key||!Number.isFinite(rate)||rate<0)fail()}
+ }
  const ids=new Set();
  for(const i of p.items){
   if(!Number.isInteger(i.id)||i.id<=0||ids.has(i.id)||!Object.hasOwn(TYPES,i.type)||!Number.isInteger(i.page)||i.page<1||i.page>pages)fail();ids.add(i.id);
   if(Object.hasOwn(i,'stackCount')&&(p.version<2||!isStack(i)))fail();
   if(i.type==='legacyMirror'&&p.version<3)fail();
-  if(i.type==='custom'&&p.version===3){if(!validVariable(i.variable))fail()}else if(Object.hasOwn(i,'variable'))fail();
-  if(i.type==='count'){if(!validPoint(i.point))fail()}else if(!p.scales[i.page]||!Array.isArray(i.lines)||i.lines.length!==((i.type==='legacyMirror'||(i.type==='custom'&&p.version<3))?2:1)||!i.lines.every(validLine))fail();
+  if(i.type==='custom'&&p.version>=3){if(!validVariable(i.variable))fail()}else if(Object.hasOwn(i,'variable'))fail();
+  if(i.type==='count'){if(!validPoint(i.point)||(p.version===4&&!validCountName(i.itemName)))fail()}else if(!p.scales[i.page]||!Array.isArray(i.lines)||i.lines.length!==((i.type==='legacyMirror'||(i.type==='custom'&&p.version<3))?2:1)||!i.lines.every(validLine))fail();
  }
 }
 $('projectInput').addEventListener('change',async e=>{
  const file=e.target.files[0];e.target.value='';if(!file||!allowReplace())return;
- try{const p=JSON.parse(await file.text());if(![1,2,3].includes(p.version)||typeof p.pdf!=='string')throw Error('Not an MHTakeoff project');const bytes=Uint8Array.from(atob(p.pdf),x=>x.charCodeAt(0));await openPDF(bytes,p.name,p)}catch(err){setStatus('Unable to open project: '+err.message)}
+ try{const p=JSON.parse(await file.text());if(![1,2,3,4].includes(p.version)||typeof p.pdf!=='string')throw Error('Not an MHTakeoff project');const bytes=Uint8Array.from(atob(p.pdf),x=>x.charCodeAt(0));await openPDF(bytes,p.name,p)}catch(err){setStatus('Unable to open project: '+err.message)}
 });
 async function handlePDFSelection(e){
  const input=e.currentTarget;

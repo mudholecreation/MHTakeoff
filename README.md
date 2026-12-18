@@ -1,4 +1,4 @@
-# MHTakeoff — Version 1.3.1
+# MHTakeoff — Version 1.4
 
 A line-based PDF takeoff and pricing tool designed for mirrors, shelving, and counted items. No subscription, server database, API key or AI token is required.
 
@@ -20,7 +20,7 @@ A line-based PDF takeoff and pricing tool designed for mirrors, shelving, and co
 | Stacks (T) | Enter a whole-number Stack Count (default 5), then drag one shelf length. Quantity = count × length, added to Shelving LF. The line displays the count, e.g. 5x 6.00 ft. |
 | 42″ Mirror (M) | Drag one width line. Uses a fixed 42-inch (3.5 ft) height; quantity = width × 3.5 SF. |
 | Custom (H) | Enter a positive Variable (decimals allowed, default 1), then drag a single line. Quantity = length × Variable (LF). The Custom category has its own rate per LF and total. |
-| Count (N) | Click to count one each (EA). |
+| Count (N) | Enter an Item name, then click once for each item (EA). Each name has its own total and per-item price. Select a previous name to continue its count; capitalization and extra spaces do not create duplicates. |
 | Select (A) | Click a measured line or marker, then Delete. You can also select or delete from the right panel. |
 | Pan (V) | Click-drag to move around a zoomed drawing. |
 | Undo | Remove the last measurement. Ctrl+Z also works. |
@@ -34,7 +34,7 @@ Set prices in the right panel. All prices start at zero so you can enter approve
 ## Save, export, and print
 
 - **Save project:** downloads a .mhtakeoff project file containing the original PDF, scales, measurements and prices. Keep this file private; it contains your drawing.
-- **Open project:** restores a saved .mhtakeoff file. Older projects remain readable. Old custom mirror square-foot measurements are preserved in a separate Custom mirrors (old) category only if the project contains them. Their rates stay separate from the new Custom LF rate. Newly saved projects use version 3 and must be reopened with Version 1.2 or later.
+- **Open project:** restores a saved .mhtakeoff file. Older projects remain readable. Old custom mirror square-foot measurements are preserved in a separate Custom mirrors (old) category only if the project contains them. Their rates stay separate from the new Custom LF rate. Previously unnamed counts are preserved as Counted items with their original price. Newly saved projects use version 4 and must be reopened with Version 1.4 or later.
 - **Export CSV:** downloads line-item quantities, rates, totals and estimated total, including Stack Count and Variable columns and the original measured length.
 - **Print:** opens a print-friendly estimate (not a marked-up drawing).
 - Projects are not automatically saved to the cloud. Save explicitly before closing or opening another PDF.
