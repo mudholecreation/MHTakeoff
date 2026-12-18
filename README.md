@@ -1,4 +1,4 @@
-# MHTakeoff — Version 1.1
+# MHTakeoff — Version 1.2
 
 A line-based PDF takeoff and pricing tool designed for mirrors, shelving, and counted items. No subscription, server database, API key or AI token is required.
 
@@ -20,11 +20,11 @@ A line-based PDF takeoff and pricing tool designed for mirrors, shelving, and co
 | Shelves (S) | Drag one length line for linear feet (LF). |
 | Stacks (T) | Enter a whole-number Stack Count (default 2), then drag one shelf length. Quantity = count × length, added to Shelving LF. The line displays the count, e.g. 5x 6.00 ft. |
 | 42″ Mirror (M) | Drag one width line. Uses a fixed 42-inch (3.5 ft) height; quantity = width × 3.5 SF. |
-| Custom Mirror (H) | Drag the width line, then a second height line on the same sheet. Quantity = width × height SF. No rectangle drawing. |
+| Custom (H) | Enter a positive Variable (decimals allowed, default 1), then drag a single line. Quantity = length × Variable (LF). The Custom category has its own rate per LF and total. |
 | Count (N) | Click to count one each (EA). |
 | Select (A) | Click a measured line or marker, then Delete. You can also select or delete from the right panel. |
 | Pan (V) | Click-drag to move around a zoomed drawing. |
-| Undo | Remove the last measurement or cancel an unfinished custom mirror. Ctrl+Z also works. |
+| Undo | Remove the last measurement. Ctrl+Z also works. |
 
 Normal dragging locks to whichever is closer: horizontal or vertical. Hold **Shift** during the drag to measure at any angle. Release Shift to return to horizontal/vertical locking.
 
@@ -32,18 +32,20 @@ The quantities and prices on the right cover **all pages** in the current PDF. E
 
 ### Practice targets
 
-- Page 1: the 10 ft calibration line; one 12 ft shelf, a 6 ft wide × 42 in mirror (21 SF), and an 8 × 4 ft custom mirror (32 SF).
+- Page 1: the 10 ft calibration line; one 12 ft shelf, a 6 ft wide × 42 in mirror (21 SF), and an 8 ft wide dimension you can use to practice the Custom LF tool.
 - Page 2: its own 10 ft reference; shelves of 8 ft and 6 ft, and a diagonal example.
 
 To practice Stacks, select Stacks, enter 5, and measure the 12 ft shelf: it adds 60 LF to Shelving and the line reads 5x 12.00 ft. Each measurement stores its count independently. Change it to 2 for a high/low shelf without altering prior lines.
+
+To practice Custom, select Custom, enter 2.5 in Variable, and draw along a 6 ft line. The label reads 2.5x 6.00 ft and adds 15 LF to Custom, not Shelving. The Variable is stored with each individual line.
 
 Set prices in the right panel. All prices start at zero so you can enter approved company rates. The tool uses unrounded measurement quantities for multiplication, but displayed quantities are rounded to two decimal places.
 
 ## Save, export, and print
 
 - **Save project:** downloads a .mhtakeoff project file containing the original PDF, scales, measurements and prices. Keep this file private; it contains your drawing.
-- **Open project:** restores a saved .mhtakeoff file. Older projects remain readable. Projects with stacks use version 2 and must be reopened with Version 1.1 or later so the multiplier is not lost.
-- **Export CSV:** downloads line-item quantities, rates, totals and estimated total, including a Stack Count column and the original single-shelf length.
+- **Open project:** restores a saved .mhtakeoff file. Older projects remain readable. Old custom mirror square-foot measurements are preserved in a separate Custom mirrors (old) category only if the project contains them. Their rates stay separate from the new Custom LF rate. Newly saved projects use version 3 and must be reopened with Version 1.2 or later.
+- **Export CSV:** downloads line-item quantities, rates, totals and estimated total, including Stack Count and Variable columns and the original measured length.
 - **Print:** opens a print-friendly estimate (not a marked-up drawing).
 - Projects are not automatically saved to the cloud. Save explicitly before closing or opening another PDF.
 
@@ -82,6 +84,6 @@ Then enable Pages as above. GitHub's web upload interface may require several ba
 
 ## Accuracy and limitations
 
-This is a starter estimating application, not a certified quantity survey or quoting system. Verify every dimension and product requirement against authoritative written dimensions; drawings may be distorted, use different scales or not be to scale. Custom mirrors are calculated as width × height only. No polygons, area drawing, material waste factors, sales tax or labor rules are included. A password-protected or very complex PDF may not load in this first version.
+This is a starter estimating application, not a certified quantity survey or quoting system. Verify every dimension and product requirement against authoritative written dimensions; drawings may be distorted, use different scales or not be to scale. The 42-inch mirror tool uses a fixed 42-inch height; Custom is now a separate linear-foot tool, not a mirror-area tool. No polygons, area drawing, material waste factors, sales tax or labor rules are included. A password-protected or very complex PDF may not load in this first version.
 
 The PDF and project file are read locally by the browser; no server uploads or network pricing services are implemented. A browser still needs to download the website itself. Do not save private company rates or drawings in publicly hosted source files.
