@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MHTakeoff | PDF takeoff</title>
-<link rel="stylesheet" href="styles.css?v=1.6">
+<link rel="stylesheet" href="styles.css?v=1.7">
 </head>
 <body>
 <header class="topbar">
   <a class="brand" href="./" title="MHTakeoff home"><span class="brand-mark"><i></i><i></i><i></i></span><span>MH<span class="brand-accent">Takeoff</span><small>ESTIMATING WORKSPACE</small></span></a>
   <div class="project-name"><span class="document-icon">▤</span><div><strong id="fileName">No drawing loaded</strong><small id="projectSub">Local workspace</small></div></div>
-  <div class="top-actions"><label class="button outline file">Open project<input id="projectInput" type="file" accept=".mhtakeoff,.json,application/json"></label><button id="saveProject" class="button outline" disabled>Save project</button><label class="button primary file"><span>＋</span> Open PDF<input id="pdfInput" type="file" accept=".pdf,application/pdf"></label></div>
+  <div class="top-actions"><button id="openSettings" class="button outline" title="Program settings">⚙ Settings</button><label class="button outline file">Open project<input id="projectInput" type="file" accept=".mhtakeoff,.json,application/json"></label><button id="saveProject" class="button outline" disabled>Save project</button><label class="button primary file"><span>＋</span> Open PDF<input id="pdfInput" type="file" accept=".pdf,application/pdf"></label></div>
 </header>
 <main class="workspace">
   <nav class="rail" aria-label="Takeoff tools">
@@ -26,7 +26,7 @@
     <div class="rail-separator"></div>
     <button class="tool" data-tool="select" title="Select a measurement (A)"><span class="tool-icon">↖</span><span>Select</span><kbd>A</kbd></button>
     <button class="tool" id="undo" title="Undo last measurement (Ctrl+Z)" disabled><span class="tool-icon">↶</span><span>Undo</span></button>
-    <div class="rail-bottom"><span>V1.6</span></div>
+    <div class="rail-bottom"><span>V1.7</span></div>
   </nav>
   <section class="drawing" aria-label="PDF drawing workspace">
     <div class="canvas-toolbar">
@@ -62,7 +62,28 @@
   </aside>
 </main>
 <dialog id="recalibrateDialog"><form method="dialog"><h2>Recalibrate this sheet?</h2><p>Existing measurements on this page will be recalculated using the new scale.</p><div class="dialog-actions"><button class="button outline dark-text" value="cancel">Cancel</button><button class="button primary" value="confirm">Apply scale</button></div></form></dialog>
+<dialog id="settingsDialog" class="settings-dialog">
+  <form id="settingsForm">
+    <div class="settings-heading"><div><h2>Settings</h2><p>Defaults for new takeoffs · saved on this browser</p></div><button id="closeSettings" type="button" class="settings-close" aria-label="Close settings">×</button></div>
+    <div class="settings-section-title">Default pricing</div>
+    <div class="settings-grid">
+      <label>Shelving ($ / LF)<input id="settingShelfRate" type="number" min="0" step="any" required></label>
+      <label>42″ mirrors ($ / SF)<input id="settingMirrorRate" type="number" min="0" step="any" required></label>
+      <label>Custom ($ / LF)<input id="settingCustomRate" type="number" min="0" step="any" required></label>
+    </div>
+    <div class="settings-section-title">Tool defaults</div>
+    <div class="settings-grid">
+      <label>Stack Count<input id="settingStackCount" type="number" min="1" step="1" required></label>
+      <label>Variable<input id="settingCustomVariable" type="number" min="0" step="any" required></label>
+    </div>
+    <details class="settings-count-prices"><summary>Named item prices</summary><label for="settingCountPrices">Prices per item (JSON)</label><textarea id="settingCountPrices" rows="4" spellcheck="false" aria-label="Named item prices JSON"></textarea></details>
+    <div class="settings-file-actions"><label class="button outline dark-text file">Import JSON<input id="settingsInput" type="file" accept=".json,application/json" aria-label="Import settings JSON"></label><button id="downloadSettings" type="button" class="button outline dark-text">↓ Download JSON</button></div>
+    <label class="settings-apply" id="applySettingsRow" hidden><input id="applySettingsToJob" type="checkbox"> Also apply default prices to the current takeoff</label>
+    <p id="settingsMessage" class="settings-message" role="status"></p>
+    <div class="dialog-actions"><button id="cancelSettings" type="button" class="button outline dark-text">Cancel</button><button id="saveSettings" type="submit" class="button primary">Save defaults</button></div>
+  </form>
+</dialog>
 <section id="printReport" class="print-report"></section>
-<script type="module" src="app.js?v=1.6"></script>
+<script type="module" src="app.js?v=1.7"></script>
 </body>
 </html>

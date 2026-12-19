@@ -1,4 +1,4 @@
-# MHTakeoff — Version 1.6
+# MHTakeoff — Version 1.7
 
 A line-based PDF takeoff and pricing tool designed for mirrors, shelving, and counted items. No subscription, server database, API key or AI token is required.
 
@@ -31,7 +31,15 @@ Hold **Ctrl** and scroll over the drawing workspace to zoom the PDF toward the p
 
 The quantities and prices on the right cover **all pages** in the current PDF. Each sheet has its own calibration. When you recalibrate a page, existing quantities on that page are updated. Only one scale per page is supported; if a page includes multiple differently scaled details, do not measure across them without separating those details into their own pages or manually checking dimensions.
 
-Set prices in the right panel. All prices start at zero so you can enter approved company rates. The tool uses unrounded measurement quantities for multiplication, but displayed quantities are rounded to two decimal places.
+Set prices in the right panel. Prices start at zero unless you have saved default prices in Settings. Enter only approved company rates. The tool uses unrounded measurement quantities for multiplication, but displayed quantities are rounded to two decimal places.
+
+## Program settings (private)
+
+Open **Settings** in the top bar to set default shelving price per LF, 42-inch mirror price per SF, Custom price per LF, Stack Count, Variable, and optional named-item prices. Save defaults to remember them on this browser. New PDFs start at these prices; saved jobs keep their own prices. Use the checkbox if you explicitly want to apply the new prices to the currently open job.
+
+Click **Download JSON** to create an editable MHTakeoff-settings.json file. Edit the numbers in a text editor such as VS Code, then use **Import JSON** and **Save defaults**. You can also copy the included example out of the repository and edit that private copy. Named item prices are entered as a map of item names to prices; item-name matching is case-insensitive.
+
+The settings file is local to you. It is not automatically read from your hard drive or uploaded to GitHub. Browser storage remembers saved settings on this device; keep a private JSON backup to move them between devices or browsers. Never commit actual company rates or job files to a public repository.
 
 ## Save, export, and print
 
@@ -47,7 +55,7 @@ The app is a static website and can be deployed on compatible static hosting. Be
 
 ### Recommended: GitHub Desktop
 1. Create a local repository named MHTakeoff in GitHub Desktop.
-2. Copy everything inside the extracted MHTakeoff folder into the repository root. The root should contain index.html, styles.css, app.js, measure.mjs, vendor/, and this README.
+2. Copy everything inside the extracted MHTakeoff folder into the repository root. The root should contain index.html, styles.css, app.js, measure.mjs, settings.mjs, vendor/, and this README.
 3. Commit the files, then publish the repository to GitHub. Free GitHub Pages on eligible public repositories makes source code public; do not include private data.
 4. In the GitHub repository, go to Settings → Pages → Build and deployment → Deploy from a branch.
 5. Choose main and / (root), then Save. The Pages settings will show the published URL when deployment completes.

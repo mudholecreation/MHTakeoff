@@ -1,12 +1,16 @@
 import * as pdfjs from './vendor/pdfjs/pdf.min.mjs';
-import {TYPES,distance,constrained,feet,quantity,pointLineDistance,totals,validStackCount,isStack,shelfLineLabel,validVariable,customLineLabel,upgradeProject,normalizeCountName,validCountName,countKey,countName,itemLabel,countGroups,rateForItem} from './measure.mjs?v=1.6';
+import {TYPES,distance,constrained,feet,quantity,pointLineDistance,totals,validStackCount,isStack,shelfLineLabel,validVariable,customLineLabel,upgradeProject,normalizeCountName,validCountName,countKey,countName,itemLabel,countGroups,rateForItem} from './measure.mjs?v=1.7';
+import {normalizeSettings,defaultRates,defaultCountRates,readStoredSettings,storeSettings} from './settings.mjs?v=1.7';
+let programSettings,settingsWarning='';
+try{programSettings=readStoredSettings(globalThis.localStorage)}
+catch(err){programSettings=normalizeSettings();settingsWarning='Saved settings could not be read. Default values are loaded.'}
 const $=id=>document.getElementById(id);
 const base=new URL('./vendor/pdfjs/',import.meta.url);
 pdfjs.GlobalWorkerOptions.workerSrc=new URL('pdf.worker.min.mjs',base).href;
 const canvas=$('pdfCanvas'), overlay=$('overlay'), ctx=overlay.getContext('2d'), stage=$('stage');
 const format=(n,d=2)=>Number(n||0).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
 const currency=n=>Number(n||0).toLocaleString('en-US',{style:'currency',currency:'USD'});
-const state={pdf:null,bytes:null,name:'No drawing loaded',page:1,zoom:1,pageSize:null,scales:{},items:[],rates:{shelf:0,fixed:0,custom:0,legacyMirror:0,count:0},countRates:Object.create(null),tool:'shelf',drag:null,selected:null,nextId:1,rendering:false,dirty:false,sequence:0,renderTask:null,opened:0,previousTool:'shelf'};
+const state={pdf:null,bytes:null,name:'No drawing loaded',page:1,zoom:1,pageSize:null,scales:{},items:[],rates:defaultRates(programSettings),countRates:defaultCountRates(programSettings),tool:'shelf',drag:null,selected:null,nextId:1,rendering:false,dirty:false,sequence:0,renderTask:null,opened:0,previousTool:'shelf'};
 let pixelRatio=1;
 const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const currentScale=()=>Number(state.scales[state.page]?.factor||0);
@@ -14,7 +18,7 @@ const factors=()=>Object.fromEntries(Object.entries(state.scales).map(([p,s])=>[
 const setStatus=s=>$('status').textContent=s;
 const categoryLabels={shelf:'Shelves',stack:'Stacks',fixed:'42″ Mirror',custom:'Custom',count:'Count each',calibrate:'Calibrate scale',pan:'Pan drawing',select:'Select measurement'};
 function initializeCategories(){
- $('categories').innerHTML=Object.entries(TYPES).filter(([id])=>id!=='count').map(([id,t])=>`<article id="category-${id}" class="category" ${id==='legacyMirror'?'hidden':''} style="--category:${t.color}"><div class="category-top"><div class="category-name"><span class="dot"></span>${escape(t.label)}</div><span id="count-${id}" class="category-count">0 items</span></div><div class="quantity"><span id="qty-${id}">0.00</span><small>${t.unit}</small></div><div class="rate-row"><label class="rate-input">$ <input id="rate-${id}" type="number" value="0" min="0" step="0.01" aria-label="${escape(t.label)} price per ${t.unit}"> / ${t.unit}</label><span class="subtotal" id="subtotal-${id}">$0.00</span></div></article>`).join('')+'<div id="countCategories" class="count-categories" hidden></div>';
+ $('categories').innerHTML=Object.entries(TYPES).filter(([id])=>id!=='count').map(([id,t])=>`<article id="category-${id}" class="category" ${id==='legacyMirror'?'hidden':''} style="--category:${t.color}"><div class="category-top"><div class="category-name"><span class="dot"></span>${escape(t.label)}</div><span id="count-${id}" class="category-count">0 items</span></div><div class="quantity"><span id="qty-${id}">0.00</span><small>${t.unit}</small></div><div class="rate-row"><label class="rate-input">$ <input id="rate-${id}" type="number" value="${state.rates[id]}" min="0" step="0.01" aria-label="${escape(t.label)} price per ${t.unit}"> / ${t.unit}</label><span class="subtotal" id="subtotal-${id}">$0.00</span></div></article>`).join('')+'<div id="countCategories" class="count-categories" hidden></div>';
  for(const id of Object.keys(TYPES).filter(k=>k!=='count'))$('rate-'+id).addEventListener('input',e=>{state.rates[id]=Math.max(0,Number(e.target.value)||0);state.dirty=true;updateSummary()});
 }
 let countCardSignature='';
@@ -291,13 +295,82 @@ async function openPDF(bytes,name,project=null){
   state.sequence++;
   const old=state.pdf;
   state.pdf=pdf;state.bytes=data;state.name=name;
-  state.page=project?.page||1;state.zoom=1;state.scales=project?.scales||{};state.items=project?.items||[];state.rates={shelf:0,fixed:0,custom:0,legacyMirror:0,count:0,...project?.rates};state.countRates=Object.assign(Object.create(null),project?.countRates||{});$('countItemName').value='';state.nextId=Math.max(0,...state.items.map(i=>i.id))+1;state.dirty=false;
+  state.page=project?.page||1;state.zoom=1;state.scales=project?.scales||{};state.items=project?.items||[];state.rates=project?{...project.rates}:defaultRates(programSettings);state.countRates=project?Object.assign(Object.create(null),project.countRates||{}):defaultCountRates(programSettings);applyToolDefaults();$('countItemName').value='';state.nextId=Math.max(0,...state.items.map(i=>i.id))+1;state.dirty=false;
   state.selected=null;state.drag=null;
   for(const k of Object.keys(TYPES).filter(k=>k!=='count'))$('rate-'+k).value=state.rates[k];
   if(old)old.destroy().catch(()=>{});
   updateControls();updateSummary();if(await renderPage({fit:true}))setStatus('Drawing loaded. Calibrate each sheet before measuring.');
  }catch(e){console.error(e);setStatus('Could not open drawing: '+e.message)}
 }
+function applyToolDefaults(){
+ $('stackCount').value=String(programSettings.stackCount);
+ $('customVariable').value=String(programSettings.customVariable);
+}
+function syncRateInputs(){for(const k of Object.keys(TYPES).filter(k=>k!=='count'))$('rate-'+k).value=state.rates[k]}
+function settingsMessage(message,error=false){
+ const el=$('settingsMessage');el.textContent=message;el.classList.toggle('error',error);
+}
+function populateSettingsForm(settings){
+ $('settingShelfRate').value=settings.shelvingPricePerLF;
+ $('settingMirrorRate').value=settings.mirror42PricePerSF;
+ $('settingCustomRate').value=settings.customPricePerLF;
+ $('settingStackCount').value=settings.stackCount;
+ $('settingCustomVariable').value=settings.customVariable;
+ $('settingCountPrices').value=JSON.stringify(settings.countItemPrices,null,2);
+}
+function settingsFormValue(){
+ const numeric=id=>{const v=$('setting'+id).value;if(String(v).trim()==='')throw Error('Complete all numeric settings.');return Number(v)};
+ return normalizeSettings({
+  version:1,shelvingPricePerLF:numeric('ShelfRate'),mirror42PricePerSF:numeric('MirrorRate'),customPricePerLF:numeric('CustomRate'),
+  stackCount:numeric('StackCount'),customVariable:numeric('CustomVariable'),countItemPrices:JSON.parse($('settingCountPrices').value||'{}')
+ });
+}
+function openSettings(){
+ populateSettingsForm(programSettings);
+ $('applySettingsToJob').checked=false;$('applySettingsRow').hidden=!state.pdf;
+ settingsMessage('');$('settingsDialog').showModal();
+}
+function saveSettingsFromForm(e){
+ e.preventDefault();
+ try{
+  const next=settingsFormValue();programSettings=next;
+  let persisted=true;try{storeSettings(globalThis.localStorage,next)}catch(err){persisted=false}
+  applyToolDefaults();
+  const applyCurrent=!state.pdf||$('applySettingsToJob').checked;
+  if(applyCurrent){
+   const baseRates=defaultRates(next);
+   if(state.pdf){
+    // Don't reprice old custom-mirror SF or overwrite unconfigured named item rates.
+    Object.assign(state.rates,{shelf:baseRates.shelf,fixed:baseRates.fixed,custom:baseRates.custom});
+    Object.assign(state.countRates,defaultCountRates(next));state.dirty=true;
+   }else{
+    state.rates=baseRates;state.countRates=defaultCountRates(next);
+   }
+   syncRateInputs();updateSummary();
+  }
+  $('settingsDialog').close();
+  setStatus(persisted?(applyCurrent&&state.pdf?'Defaults saved and applied to this takeoff.':'Default settings saved on this browser.'):'Settings applied for this session. Browser storage unavailable; download a JSON backup.');
+ }catch(err){settingsMessage(err.message,true)}
+}
+$('openSettings').onclick=openSettings;
+$('closeSettings').onclick=$('cancelSettings').onclick=()=>$('settingsDialog').close();
+$('settingsForm').addEventListener('submit',saveSettingsFromForm);
+$('downloadSettings').onclick=()=>{
+ try{
+  const data=settingsFormValue();
+  download(new Blob([JSON.stringify(data,null,2)+'\n'],{type:'application/json'}),'MHTakeoff-settings.json');
+  settingsMessage('Settings JSON downloaded. Keep the file private.');
+ }catch(err){settingsMessage(err.message,true)}
+};
+$('settingsInput').addEventListener('change',async e=>{
+ const input=e.currentTarget,file=input.files?.[0];input.value='';
+ if(!file)return;
+ try{
+  if(file.size>1024*1024)throw Error('Settings file is too large.');
+  const data=normalizeSettings(JSON.parse(await file.text()));populateSettingsForm(data);
+  settingsMessage('Settings loaded. Click Save defaults to use them.');
+ }catch(err){settingsMessage('Cannot import settings: '+err.message,true)}
+});
 function download(blob,name){const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 function basename(){return state.name.replace(/\.pdf$/i,'').replace(/[^\w .-]/g,'_')||'MHTakeoff'}
 function csvCell(v){let s=String(v??'');if(/^[=+@-]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'}
@@ -405,7 +478,7 @@ $('measurements').addEventListener('click',e=>{
 $('measurements').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const row=e.target.closest('[data-id]');if(row&&e.target===row){e.preventDefault();row.click()}}});
 window.addEventListener('keydown',e=>{
  if(e.key==='Shift'){updateDrag(true);return}
- if(['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)||$('recalibrateDialog').open)return;
+ if(['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)||$('recalibrateDialog').open||$('settingsDialog').open)return;
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();undo();return}
  if(e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;
  if(e.key==='Escape'){state.selected=null;cancelDrag();setStatus('Selection cleared.');updateSummary();return}
@@ -416,4 +489,4 @@ window.addEventListener('keydown',e=>{
 window.addEventListener('keyup',e=>{if(e.key==='Shift')updateDrag(false)});
 window.addEventListener('blur',()=>{if(state.drag)cancelDrag()});
 window.addEventListener('beforeunload',e=>{if(state.dirty){e.preventDefault();e.returnValue=''}});
-initializeCategories();updateControls();updateSummary();
+initializeCategories();applyToolDefaults();syncRateInputs();updateControls();updateSummary();if(settingsWarning)setStatus(settingsWarning);
