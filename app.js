@@ -1,6 +1,6 @@
 import * as pdfjs from './vendor/pdfjs/pdf.min.mjs';
-import {TYPES,distance,constrained,feet,quantity,pointLineDistance,totals,validStackCount,isStack,shelfLineLabel,validVariable,customLineLabel,upgradeProject,normalizeCountName,validCountName,countKey,countName,itemLabel,countGroups,rateForItem} from './measure.mjs?v=1.7';
-import {normalizeSettings,defaultRates,defaultCountRates,readStoredSettings,storeSettings} from './settings.mjs?v=1.7';
+import {TYPES,distance,constrained,feet,quantity,pointLineDistance,totals,validStackCount,isStack,shelfLineLabel,validVariable,customLineLabel,upgradeProject,normalizeCountName,validCountName,countKey,countName,itemLabel,countGroups,rateForItem} from './measure.mjs?v=1.7.1';
+import {normalizeSettings,defaultRates,defaultCountRates,readStoredSettings,storeSettings} from './settings.mjs?v=1.7.1';
 let programSettings,settingsWarning='';
 try{programSettings=readStoredSettings(globalThis.localStorage)}
 catch(err){programSettings=normalizeSettings();settingsWarning='Saved settings could not be read. Default values are loaded.'}
@@ -58,7 +58,7 @@ function updateTool(){
  else if(state.tool==='stack')hint='Enter the stack count, then drag one shelf length. Total LF = length × count.';
  else if(state.tool==='shelf')hint='Drag along the shelving length. Hold Shift for diagonal lines.';
  else if(state.tool==='fixed')hint='Drag one mirror width line. Height is automatically 42 inches.';
- else if(state.tool==='custom')hint='Enter a Variable, then drag one line. Custom LF = length × Variable.';
+ else if(state.tool==='custom')hint='Enter a Custom Count, then drag one line. Custom LF = length × Custom Count.';
  $('toolHint').textContent=hint;
  overlay.style.cursor=state.tool==='pan'?'grab':state.tool==='select'?'pointer':'crosshair';
  $('scaleBadge').classList.toggle('uncalibrated',!currentScale());
@@ -235,7 +235,7 @@ overlay.addEventListener('pointerdown',e=>{
   }
   if(state.tool==='custom'){
    variable=Number($('customVariable').value);
-   if(!validVariable(variable)){setStatus('Enter a positive numeric Variable. Decimals are allowed.');$('customVariable').focus();return}
+   if(!validVariable(variable)){setStatus('Enter a positive numeric Custom Count. Decimals are allowed.');$('customVariable').focus();return}
   }
   state.drag={kind:'measure',a:p,b:p,raw:p,shift:e.shiftKey,stackCount,variable};
  }
@@ -304,7 +304,7 @@ async function openPDF(bytes,name,project=null){
 }
 function applyToolDefaults(){
  $('stackCount').value=String(programSettings.stackCount);
- $('customVariable').value=String(programSettings.customVariable);
+ $('customVariable').value=String(programSettings.customCount);
 }
 function syncRateInputs(){for(const k of Object.keys(TYPES).filter(k=>k!=='count'))$('rate-'+k).value=state.rates[k]}
 function settingsMessage(message,error=false){
@@ -315,14 +315,14 @@ function populateSettingsForm(settings){
  $('settingMirrorRate').value=settings.mirror42PricePerSF;
  $('settingCustomRate').value=settings.customPricePerLF;
  $('settingStackCount').value=settings.stackCount;
- $('settingCustomVariable').value=settings.customVariable;
+ $('settingCustomVariable').value=settings.customCount;
  $('settingCountPrices').value=JSON.stringify(settings.countItemPrices,null,2);
 }
 function settingsFormValue(){
  const numeric=id=>{const v=$('setting'+id).value;if(String(v).trim()==='')throw Error('Complete all numeric settings.');return Number(v)};
  return normalizeSettings({
   version:1,shelvingPricePerLF:numeric('ShelfRate'),mirror42PricePerSF:numeric('MirrorRate'),customPricePerLF:numeric('CustomRate'),
-  stackCount:numeric('StackCount'),customVariable:numeric('CustomVariable'),countItemPrices:JSON.parse($('settingCountPrices').value||'{}')
+  stackCount:numeric('StackCount'),customCount:numeric('CustomVariable'),countItemPrices:JSON.parse($('settingCountPrices').value||'{}')
  });
 }
 function openSettings(){
@@ -375,7 +375,7 @@ function download(blob,name){const url=URL.createObjectURL(blob);const a=documen
 function basename(){return state.name.replace(/\.pdf$/i,'').replace(/[^\w .-]/g,'_')||'MHTakeoff'}
 function csvCell(v){let s=String(v??'');if(/^[=+@-]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'}
 function exportCSV(){
- const f=factors(),rows=[['Item','Category','Page','Width/Length (ft)','Height (ft)','Stack Count','Variable','Quantity','Unit','Rate (USD)','Total (USD)']];
+ const f=factors(),rows=[['Item','Category','Page','Width/Length (ft)','Height (ft)','Stack Count','Custom Count','Quantity','Unit','Rate (USD)','Total (USD)']];
  for(const i of state.items){const s=f[i.page]||0,q=quantity(i,f),rate=rateForItem(i,state.rates,state.countRates);rows.push([i.id,itemLabel(i),i.page,i.type==='count'?'':feet(i.lines[0],s).toFixed(4),i.type==='fixed'?'3.5':i.type==='legacyMirror'?feet(i.lines[1],s).toFixed(4):'',isStack(i)?i.stackCount:'',i.type==='custom'?i.variable:'',q.toFixed(4),TYPES[i.type].unit,rate.toFixed(2),(q*rate).toFixed(2)])}
  const t=totals(state.items,f,state.rates,state.countRates);rows.push([],['','','','','','','','','','Estimated total',Object.values(t).reduce((sum,r)=>sum+r.amount,0).toFixed(2)]);
  download(new Blob(['\uFEFF'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}),basename()+'-takeoff.csv');

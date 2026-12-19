@@ -1,4 +1,4 @@
-# MHTakeoff — Version 1.7
+# MHTakeoff — Version 1.7.1
 
 A line-based PDF takeoff and pricing tool designed for mirrors, shelving, and counted items. No subscription, server database, API key or AI token is required.
 
@@ -19,7 +19,7 @@ A line-based PDF takeoff and pricing tool designed for mirrors, shelving, and co
 | Shelves (S) | Drag one length line for linear feet (LF). |
 | Stacks (T) | Enter a whole-number Stack Count (default 5), then drag one shelf length. Quantity = count × length, added to Shelving LF. The line displays the count, e.g. 5x 6.00 ft. |
 | 42″ Mirror (M) | Drag one width line. Uses a fixed 42-inch (3.5 ft) height; quantity = width × 3.5 SF. |
-| Custom (H) | Enter a positive Variable (decimals allowed, default 1), then drag a single line. Quantity = length × Variable (LF). The Custom category has its own rate per LF and total. |
+| Custom (H) | Enter a positive Custom Count (decimals allowed, default 1), then drag a single line. Quantity = length × Custom Count (LF). The Custom category has its own rate per LF and total. |
 | Count (N) | Enter an Item name, then click once for each item (EA). Each name has its own total and per-item price. Select a previous name to continue its count; capitalization and extra spaces do not create duplicates. |
 | Select (A) | Click a measured line or marker, then Delete. You can also select or delete from the right panel. |
 | Pan (V) | Click-drag to move around a zoomed drawing. |
@@ -35,9 +35,9 @@ Set prices in the right panel. Prices start at zero unless you have saved defaul
 
 ## Program settings (private)
 
-Open **Settings** in the top bar to set default shelving price per LF, 42-inch mirror price per SF, Custom price per LF, Stack Count, Variable, and optional named-item prices. Save defaults to remember them on this browser. New PDFs start at these prices; saved jobs keep their own prices. Use the checkbox if you explicitly want to apply the new prices to the currently open job.
+Open **Settings** in the top bar to set default shelving price per LF, 42-inch mirror price per SF, Custom price per LF, Stack Count, Custom Count, and optional named-item prices. Save defaults to remember them on this browser. New PDFs start at these prices; saved jobs keep their own prices. Use the checkbox if you explicitly want to apply the new prices to the currently open job.
 
-Click **Download JSON** to create an editable MHTakeoff-settings.json file. Edit the numbers in a text editor such as VS Code, then use **Import JSON** and **Save defaults**. You can also copy the included example out of the repository and edit that private copy. Named item prices are entered as a map of item names to prices; item-name matching is case-insensitive.
+Click **Download JSON** to create an editable MHTakeoff-settings.json file. Edit the numbers in a text editor such as VS Code, then use **Import JSON** and **Save defaults**. You can also copy the included example out of the repository and edit that private copy. The JSON setting is now named `customCount`; files saved before version 1.7.1 using `customVariable` still import correctly. Named item prices are entered as a map of item names to prices; item-name matching is case-insensitive.
 
 The settings file is local to you. It is not automatically read from your hard drive or uploaded to GitHub. Browser storage remembers saved settings on this device; keep a private JSON backup to move them between devices or browsers. Never commit actual company rates or job files to a public repository.
 
@@ -45,7 +45,7 @@ The settings file is local to you. It is not automatically read from your hard d
 
 - **Save project:** downloads a .mhtakeoff project file containing the original PDF, scales, measurements and prices. Keep this file private; it contains your drawing.
 - **Open project:** restores a saved .mhtakeoff file. Older projects remain readable. Old custom mirror square-foot measurements are preserved in a separate Custom mirrors (old) category only if the project contains them. Their rates stay separate from the new Custom LF rate. Previously unnamed counts are preserved as Counted items with their original price. Newly saved projects use version 4 and must be reopened with Version 1.4 or later.
-- **Export CSV:** downloads line-item quantities, rates, totals and estimated total, including Stack Count and Variable columns and the original measured length.
+- **Export CSV:** downloads line-item quantities, rates, totals and estimated total, including Stack Count and Custom Count columns and the original measured length.
 - **Print:** opens a print-friendly estimate (not a marked-up drawing).
 - Projects are not automatically saved to the cloud. Save explicitly before closing or opening another PDF.
 

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MHTakeoff | PDF takeoff</title>
-<link rel="stylesheet" href="styles.css?v=1.7">
+<link rel="stylesheet" href="styles.css?v=1.7.1">
 </head>
 <body>
 <header class="topbar">
@@ -26,7 +26,7 @@
     <div class="rail-separator"></div>
     <button class="tool" data-tool="select" title="Select a measurement (A)"><span class="tool-icon">↖</span><span>Select</span><kbd>A</kbd></button>
     <button class="tool" id="undo" title="Undo last measurement (Ctrl+Z)" disabled><span class="tool-icon">↶</span><span>Undo</span></button>
-    <div class="rail-bottom"><span>V1.7</span></div>
+    <div class="rail-bottom"><span>V1.7.1</span></div>
   </nav>
   <section class="drawing" aria-label="PDF drawing workspace">
     <div class="canvas-toolbar">
@@ -40,7 +40,7 @@
       <div class="context-main"><span class="tool-dot" id="contextDot"></span><div><strong id="toolTitle">Shelves</strong><span id="toolHint">Open a PDF drawing to start.</span></div></div>
       <div id="scaleFields" class="inline-fields" hidden><label>Known length <input id="scaleFeet" aria-label="Known length feet" type="number" min="0" step="any" value="10"> ft</label><label><input id="scaleInches" aria-label="Known length inches" type="number" min="0" step="any" value="0"> in</label></div>
       <div id="stackFields" class="inline-fields" hidden><label>Stack Count <input id="stackCount" aria-label="Stack Count" type="number" min="1" step="1" value="5" inputmode="numeric" required></label></div>
-      <div id="customFields" class="inline-fields" hidden><label>Variable <input id="customVariable" aria-label="Variable" type="number" min="0" step="any" value="1" inputmode="decimal" required></label></div>
+      <div id="customFields" class="inline-fields" hidden><label>Custom Count <input id="customVariable" aria-label="Custom Count" type="number" min="0" step="any" value="1" inputmode="decimal" required></label></div>
       <div id="countFields" class="inline-fields" hidden><label>Item <input id="countItemName" aria-label="Item" type="text" maxlength="80" placeholder="Enter item name" list="countItemNames" autocomplete="off"></label><datalist id="countItemNames"></datalist></div>
       <button id="cancelPending" class="text-button" hidden>Cancel</button>
     </div>
@@ -74,7 +74,7 @@
     <div class="settings-section-title">Tool defaults</div>
     <div class="settings-grid">
       <label>Stack Count<input id="settingStackCount" type="number" min="1" step="1" required></label>
-      <label>Variable<input id="settingCustomVariable" type="number" min="0" step="any" required></label>
+      <label>Custom Count<input id="settingCustomVariable" type="number" min="0" step="any" required></label>
     </div>
     <details class="settings-count-prices"><summary>Named item prices</summary><label for="settingCountPrices">Prices per item (JSON)</label><textarea id="settingCountPrices" rows="4" spellcheck="false" aria-label="Named item prices JSON"></textarea></details>
     <div class="settings-file-actions"><label class="button outline dark-text file">Import JSON<input id="settingsInput" type="file" accept=".json,application/json" aria-label="Import settings JSON"></label><button id="downloadSettings" type="button" class="button outline dark-text">↓ Download JSON</button></div>
@@ -84,6 +84,6 @@
   </form>
 </dialog>
 <section id="printReport" class="print-report"></section>
-<script type="module" src="app.js?v=1.7"></script>
+<script type="module" src="app.js?v=1.7.1"></script>
 </body>
 </html>
