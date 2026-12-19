@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MHTakeoff | PDF takeoff</title>
-<link rel="stylesheet" href="styles.css?v=1.5">
+<link rel="stylesheet" href="styles.css?v=1.6">
 </head>
 <body>
 <header class="topbar">
@@ -26,13 +26,13 @@
     <div class="rail-separator"></div>
     <button class="tool" data-tool="select" title="Select a measurement (A)"><span class="tool-icon">↖</span><span>Select</span><kbd>A</kbd></button>
     <button class="tool" id="undo" title="Undo last measurement (Ctrl+Z)" disabled><span class="tool-icon">↶</span><span>Undo</span></button>
-    <div class="rail-bottom"><span>V1.5</span></div>
+    <div class="rail-bottom"><span>V1.6</span></div>
   </nav>
   <section class="drawing" aria-label="PDF drawing workspace">
     <div class="canvas-toolbar">
       <div class="page-nav"><button id="prev" class="icon-button" aria-label="Previous page">‹</button><input id="pageNumber" type="number" min="1" disabled aria-label="Page number"><span id="pageCount">/ 0</span><button id="next" class="icon-button" aria-label="Next page">›</button></div>
       <div class="toolbar-divider"></div>
-      <button class="icon-button" id="zoomOut" aria-label="Zoom out">−</button><span id="zoomLabel">100%</span><button class="icon-button" id="zoomIn" aria-label="Zoom in">+</button><button class="fit-button" id="fit">Fit page</button>
+      <button class="icon-button" id="zoomOut" aria-label="Zoom out" title="Zoom out (Ctrl + scroll down over drawing)">−</button><span id="zoomLabel">100%</span><button class="icon-button" id="zoomIn" aria-label="Zoom in" title="Zoom in (Ctrl + scroll up over drawing)">+</button><button class="fit-button" id="fit">Fit page</button>
       <div class="toolbar-spacer"></div>
       <button id="scaleBadge" class="scale-badge uncalibrated"><span class="status-dot"></span><span id="scaleBadgeText">Scale not set</span></button>
     </div>
@@ -63,6 +63,6 @@
 </main>
 <dialog id="recalibrateDialog"><form method="dialog"><h2>Recalibrate this sheet?</h2><p>Existing measurements on this page will be recalculated using the new scale.</p><div class="dialog-actions"><button class="button outline dark-text" value="cancel">Cancel</button><button class="button primary" value="confirm">Apply scale</button></div></form></dialog>
 <section id="printReport" class="print-report"></section>
-<script type="module" src="app.js?v=1.5"></script>
+<script type="module" src="app.js?v=1.6"></script>
 </body>
 </html>

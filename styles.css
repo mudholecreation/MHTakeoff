@@ -21,3 +21,5 @@
 .stage.drop-active{box-shadow:inset 0 0 0 3px #2776be;background-color:#dbeaf8}
 .stage.drop-active .pdf-drop-zone{border-color:#2776be;background:#f1f8ff;box-shadow:0 0 0 5px #2776be20}
 @media(max-width:780px){.pdf-drop-zone{width:calc(100vw - 106px);padding:24px 12px}}
+
+.stage{overflow-anchor:none}

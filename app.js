@@ -1,5 +1,5 @@
 import * as pdfjs from './vendor/pdfjs/pdf.min.mjs';
-import {TYPES,distance,constrained,feet,quantity,pointLineDistance,totals,validStackCount,isStack,shelfLineLabel,validVariable,customLineLabel,upgradeProject,normalizeCountName,validCountName,countKey,countName,itemLabel,countGroups,rateForItem} from './measure.mjs?v=1.5';
+import {TYPES,distance,constrained,feet,quantity,pointLineDistance,totals,validStackCount,isStack,shelfLineLabel,validVariable,customLineLabel,upgradeProject,normalizeCountName,validCountName,countKey,countName,itemLabel,countGroups,rateForItem} from './measure.mjs?v=1.6';
 const $=id=>document.getElementById(id);
 const base=new URL('./vendor/pdfjs/',import.meta.url);
 pdfjs.GlobalWorkerOptions.workerSrc=new URL('pdf.worker.min.mjs',base).href;
@@ -129,7 +129,45 @@ function draw(){
   drawLine(d.a,d.b,color,scale&&state.tool!=='calibrate'?dragLineLabel(d,distance(d.a,d.b)*scale):'',2.6,true);
  }
 }
-async function renderPage({fit=false}={}){
+let wheelTimer=null,wheelTarget=null,wheelAnchor=null;
+function cancelWheelZoom(){
+ if(wheelTimer!==null)clearTimeout(wheelTimer);
+ wheelTimer=null;wheelTarget=null;wheelAnchor=null;
+}
+function clampZoom(z){return Math.max(.08,Math.min(6,z))}
+function captureZoomAnchor(e){
+ const r=$('pageWrap').getBoundingClientRect();
+ if(r.width<=0||r.height<=0)return null;
+ return {x:Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),y:Math.max(0,Math.min(1,(e.clientY-r.top)/r.height)),
+  clientX:e.clientX,clientY:e.clientY,page:state.page,pdf:state.pdf};
+}
+function restoreZoomAnchor(anchor){
+ if(!anchor||anchor.page!==state.page||anchor.pdf!==state.pdf)return;
+ const r=$('pageWrap').getBoundingClientRect();
+ stage.scrollLeft+=r.left+r.width*anchor.x-anchor.clientX;
+ stage.scrollTop+=r.top+r.height*anchor.y-anchor.clientY;
+}
+// Prevent page zoom throughout MHTakeoff. Only the drawing viewport responds.
+window.addEventListener('wheel',e=>{
+ if(!e.ctrlKey)return;
+ if(e.cancelable)e.preventDefault();
+ if(!e.composedPath().includes(stage)||!state.pdf||!state.pageSize||state.drag)return;
+ if(!Number.isFinite(e.deltaY)||!e.deltaY)return;
+ const unit=e.deltaMode===1?16:e.deltaMode===2?stage.clientHeight:1;
+ const dy=Math.max(-600,Math.min(600,e.deltaY*unit));
+ wheelTarget=clampZoom((wheelTarget??state.zoom)*Math.exp(-dy*.0018));
+ wheelAnchor=captureZoomAnchor(e);
+ if(wheelTimer!==null)return;
+ wheelTimer=setTimeout(()=>{
+  const target=wheelTarget,anchor=wheelAnchor;
+  cancelWheelZoom();
+  if(!state.pdf||state.drag||target===null||target===state.zoom)return;
+  state.zoom=target;$('zoomLabel').textContent=Math.round(target*100)+'%';
+  renderPage({anchor});
+ },32);
+},{capture:true,passive:false});
+async function renderPage({fit=false,anchor=null}={}){
+ cancelWheelZoom();
  if(!state.pdf)return;
  const seq=++state.sequence;state.rendering=true;state.drag=null;
  if(state.renderTask){try{state.renderTask.cancel();await state.renderTask.promise}catch{}state.renderTask=null;}
@@ -145,6 +183,7 @@ async function renderPage({fit=false}={}){
   const w=Math.ceil(viewport.width*pixelRatio),h=Math.ceil(viewport.height*pixelRatio);
   for(const c of [canvas,overlay]){c.width=w;c.height=h;c.style.width=viewport.width+'px';c.style.height=viewport.height+'px'}
   $('pageWrap').style.width=viewport.width+'px';$('pageWrap').style.height=viewport.height+'px';$('pageWrap').hidden=false;$('empty').hidden=true;
+  if(!fit)restoreZoomAnchor(anchor);
   const task=p.render({canvasContext:canvas.getContext('2d'),viewport,transform:[pixelRatio,0,0,pixelRatio,0,0]});state.renderTask=task;
   await task.promise;if(seq!==state.sequence)return;
   state.renderTask=null;state.rendering=false;updateControls();draw();updateSummary();
@@ -236,7 +275,7 @@ function goPage(n){
  if(n===state.page){$('pageNumber').value=n;return}
  state.page=n;state.selected=null;state.drag=null;updateTool();renderPage();setStatus('Page '+n+' · scale is saved separately for each sheet.');
 }
-function zoomBy(r){if(!state.pdf)return;state.zoom=Math.max(.08,Math.min(6,state.zoom*r));renderPage()}
+function zoomBy(r){if(!state.pdf)return;cancelWheelZoom();state.zoom=clampZoom(state.zoom*r);renderPage()}
 function removeItem(id){const i=state.items.findIndex(x=>x.id===id);if(i<0)return;state.items.splice(i,1);state.selected=null;state.dirty=true;updateSummary();draw();setStatus('Measurement #'+id+' removed.')}
 function undo(){const i=state.items.at(-1);if(i)removeItem(i.id)}
 function allowReplace(){return !state.dirty||confirm('Open another drawing? Unsaved takeoff data will be replaced. Save your project first if needed.')}

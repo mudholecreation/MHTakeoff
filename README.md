@@ -1,4 +1,4 @@
-# MHTakeoff — Version 1.5
+# MHTakeoff — Version 1.6
 
 A line-based PDF takeoff and pricing tool designed for mirrors, shelving, and counted items. No subscription, server database, API key or AI token is required.
 
@@ -26,6 +26,8 @@ A line-based PDF takeoff and pricing tool designed for mirrors, shelving, and co
 | Undo | Remove the last measurement. Ctrl+Z also works. |
 
 Normal dragging locks to whichever is closer: horizontal or vertical. Hold **Shift** during the drag to measure at any angle. Release Shift to return to horizontal/vertical locking.
+
+Hold **Ctrl** and scroll over the drawing workspace to zoom the PDF toward the pointer. Ctrl + wheel elsewhere on the website is blocked so the browser page does not zoom. Scrolling without Ctrl remains normal.
 
 The quantities and prices on the right cover **all pages** in the current PDF. Each sheet has its own calibration. When you recalibrate a page, existing quantities on that page are updated. Only one scale per page is supported; if a page includes multiple differently scaled details, do not measure across them without separating those details into their own pages or manually checking dimensions.
 
