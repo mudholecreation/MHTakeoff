@@ -1,4 +1,4 @@
-# MHTakeoff — Version 1.4
+# MHTakeoff — Version 1.5
 
 A line-based PDF takeoff and pricing tool designed for mirrors, shelving, and counted items. No subscription, server database, API key or AI token is required.
 
@@ -8,7 +8,7 @@ A line-based PDF takeoff and pricing tool designed for mirrors, shelving, and co
 2. To run on your own computer, serve the directory with a static HTTP server (do not double-click index.html; modern browsers restrict local JavaScript modules and PDF workers).
    - With Python installed: open Terminal or Command Prompt in the extracted directory and run `python -m http.server 8000` (or `python3 -m http.server 8000`).
    - Open `http://localhost:8000` in a recent Chrome or Edge browser.
-3. Click **Open PDF** to load your construction drawing. Set the scale using a known plan dimension.
+3. Drag and drop one PDF onto the drawing workspace, or click **Open PDF** in the top bar. Set the scale using a known plan dimension.
 4. Select a measurement tool on the left and drag the line. The right panel updates automatically.
 
 ## Tools

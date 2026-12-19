@@ -13,3 +13,11 @@
 
 /* Named count groups */
 .count-categories{display:contents}.category-name{min-width:0;overflow-wrap:anywhere}.category-count{flex-shrink:0}.inline-fields #countItemName{width:180px;max-width:45vw;padding:6px 8px}
+
+/* Drag a PDF from the desktop into the drawing workspace. */
+.pdf-drop-zone{width:min(430px,45vw);max-width:100%;padding:36px 22px;border:2px dashed #a8bacb;border-radius:14px;background:#f8fafcbb;transition:background .15s,border-color .15s,box-shadow .15s}
+.pdf-drop-zone .empty-mark{color:#6b849b;line-height:1.2}
+.pdf-drop-zone h2{margin:13px 0 5px}
+.stage.drop-active{box-shadow:inset 0 0 0 3px #2776be;background-color:#dbeaf8}
+.stage.drop-active .pdf-drop-zone{border-color:#2776be;background:#f1f8ff;box-shadow:0 0 0 5px #2776be20}
+@media(max-width:780px){.pdf-drop-zone{width:calc(100vw - 106px);padding:24px 12px}}

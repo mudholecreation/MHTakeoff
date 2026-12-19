@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MHTakeoff | PDF takeoff</title>
-<link rel="stylesheet" href="styles.css?v=1.4">
+<link rel="stylesheet" href="styles.css?v=1.5">
 </head>
 <body>
 <header class="topbar">
@@ -26,7 +26,7 @@
     <div class="rail-separator"></div>
     <button class="tool" data-tool="select" title="Select a measurement (A)"><span class="tool-icon">↖</span><span>Select</span><kbd>A</kbd></button>
     <button class="tool" id="undo" title="Undo last measurement (Ctrl+Z)" disabled><span class="tool-icon">↶</span><span>Undo</span></button>
-    <div class="rail-bottom"><span>V1.4</span></div>
+    <div class="rail-bottom"><span>V1.5</span></div>
   </nav>
   <section class="drawing" aria-label="PDF drawing workspace">
     <div class="canvas-toolbar">
@@ -44,7 +44,7 @@
       <div id="countFields" class="inline-fields" hidden><label>Item <input id="countItemName" aria-label="Item" type="text" maxlength="80" placeholder="Enter item name" list="countItemNames" autocomplete="off"></label><datalist id="countItemNames"></datalist></div>
       <button id="cancelPending" class="text-button" hidden>Cancel</button>
     </div>
-    <div id="stage" class="stage"><div id="documentSpace" class="document-space"><div id="pageWrap" class="paper" hidden><canvas id="pdfCanvas" aria-label="PDF page"></canvas><canvas id="overlay" aria-label="Click and drag to measure"></canvas></div><div id="empty" class="empty"><div class="empty-mark">▤</div><h2>Open a PDF drawing</h2><label class="button primary file" for="emptyPdfInput">Open PDF<input id="emptyPdfInput" type="file" accept=".pdf,application/pdf" aria-label="Open PDF from blank workspace"></label></div></div></div>
+    <div id="stage" class="stage"><div id="documentSpace" class="document-space"><div id="pageWrap" class="paper" hidden><canvas id="pdfCanvas" aria-label="PDF page"></canvas><canvas id="overlay" aria-label="Click and drag to measure"></canvas></div><div id="empty" class="empty pdf-drop-zone" aria-label="PDF drop zone"><div class="empty-mark" aria-hidden="true">▤</div><h2>Drag and drop a PDF here</h2></div></div></div>
     <div class="canvas-footer"><span id="status" role="status">No drawing loaded.</span><span class="shift-hint"><kbd>Shift</kbd> Free-angle line</span><span id="cursorLength">—</span></div>
   </section>
   <aside class="summary-panel" aria-label="Takeoff summary">
@@ -63,6 +63,6 @@
 </main>
 <dialog id="recalibrateDialog"><form method="dialog"><h2>Recalibrate this sheet?</h2><p>Existing measurements on this page will be recalculated using the new scale.</p><div class="dialog-actions"><button class="button outline dark-text" value="cancel">Cancel</button><button class="button primary" value="confirm">Apply scale</button></div></form></dialog>
 <section id="printReport" class="print-report"></section>
-<script type="module" src="app.js?v=1.4"></script>
+<script type="module" src="app.js?v=1.5"></script>
 </body>
 </html>

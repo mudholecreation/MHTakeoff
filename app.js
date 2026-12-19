@@ -1,5 +1,5 @@
 import * as pdfjs from './vendor/pdfjs/pdf.min.mjs';
-import {TYPES,distance,constrained,feet,quantity,pointLineDistance,totals,validStackCount,isStack,shelfLineLabel,validVariable,customLineLabel,upgradeProject,normalizeCountName,validCountName,countKey,countName,itemLabel,countGroups,rateForItem} from './measure.mjs?v=1.4';
+import {TYPES,distance,constrained,feet,quantity,pointLineDistance,totals,validStackCount,isStack,shelfLineLabel,validVariable,customLineLabel,upgradeProject,normalizeCountName,validCountName,countKey,countName,itemLabel,countGroups,rateForItem} from './measure.mjs?v=1.5';
 const $=id=>document.getElementById(id);
 const base=new URL('./vendor/pdfjs/',import.meta.url);
 pdfjs.GlobalWorkerOptions.workerSrc=new URL('pdf.worker.min.mjs',base).href;
@@ -307,17 +307,50 @@ $('projectInput').addEventListener('change',async e=>{
  const file=e.target.files[0];e.target.value='';if(!file||!allowReplace())return;
  try{const p=JSON.parse(await file.text());if(![1,2,3,4].includes(p.version)||typeof p.pdf!=='string')throw Error('Not an MHTakeoff project');const bytes=Uint8Array.from(atob(p.pdf),x=>x.charCodeAt(0));await openPDF(bytes,p.name,p)}catch(err){setStatus('Unable to open project: '+err.message)}
 });
-async function handlePDFSelection(e){
- const input=e.currentTarget;
- const file=input.files?.[0];
- input.value='';
- if(!file||!allowReplace())return;
+async function loadPDFFile(file){
+ if(!file)return;
+ if(!/\.pdf$/i.test(file.name)&&file.type!=='application/pdf'){
+  setStatus('Please drop or select a PDF drawing (.pdf).');return
+ }
+ if(!allowReplace())return;
  try{
   setStatus('Reading '+file.name+'…');
   await openPDF(await file.arrayBuffer(),file.name);
  }catch(err){console.error(err);setStatus('Could not read PDF: '+err.message)}
 }
-for(const id of ['pdfInput','emptyPdfInput'])$(id).addEventListener('change',handlePDFSelection);
+$('pdfInput').addEventListener('change',e=>{
+ const input=e.currentTarget,file=input.files?.[0];input.value='';
+ return loadPDFFile(file);
+});
+let dropDepth=0;
+function hasFiles(e){
+ const dt=e.dataTransfer;
+ return !!dt&&(Array.from(dt.types||[]).includes('Files')||Array.from(dt.items||[]).some(i=>i.kind==='file')||!!dt.files?.length);
+}
+function resetDrop(){dropDepth=0;stage.classList.remove('drop-active')}
+stage.addEventListener('dragenter',e=>{
+ if(!hasFiles(e))return;
+ e.preventDefault();dropDepth++;stage.classList.add('drop-active');
+});
+stage.addEventListener('dragover',e=>{
+ if(!hasFiles(e))return;
+ e.preventDefault();if(e.dataTransfer)e.dataTransfer.dropEffect='copy';stage.classList.add('drop-active');
+});
+stage.addEventListener('dragleave',e=>{
+ if(!dropDepth&&!hasFiles(e))return;
+ dropDepth=Math.max(0,dropDepth-1);if(!dropDepth)resetDrop();
+});
+stage.addEventListener('drop',e=>{
+ if(!hasFiles(e)){resetDrop();return}
+ e.preventDefault();resetDrop();
+ const files=e.dataTransfer.files;
+ if(!files?.length)return;
+ if(files.length!==1){setStatus('Drop one PDF drawing at a time.');return}
+ return loadPDFFile(files[0]);
+});
+// Dropping a desktop file outside the drawing area must not navigate away from the takeoff.
+window.addEventListener('dragover',e=>{if(hasFiles(e))e.preventDefault()});
+window.addEventListener('drop',e=>{if(hasFiles(e))e.preventDefault();resetDrop()});
 for(const button of document.querySelectorAll('.tool[data-tool]'))button.addEventListener('click',()=>selectTool(button.dataset.tool));
 $('scaleBadge').onclick=()=>selectTool('calibrate');$('cancelPending').onclick=()=>selectTool(state.tool==='calibrate'?state.previousTool:state.tool);
 $('prev').onclick=()=>goPage(state.page-1);$('next').onclick=()=>goPage(state.page+1);$('pageNumber').onchange=e=>goPage(e.target.value);
