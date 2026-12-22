@@ -87,3 +87,7 @@ Then enable Pages as above. GitHub's web upload interface may require several ba
 This is a starter estimating application, not a certified quantity survey or quoting system. Verify every dimension and product requirement against authoritative written dimensions; drawings may be distorted, use different scales or not be to scale. The 42-inch mirror tool uses a fixed 42-inch height; Custom is now a separate linear-foot tool, not a mirror-area tool. No polygons, area drawing, material waste factors, sales tax or labor rules are included. A password-protected or very complex PDF may not load in this first version.
 
 The PDF and project file are read locally by the browser; no server uploads or network pricing services are implemented. A browser still needs to download the website itself. Do not save private company rates or drawings in publicly hosted source files.
+
+## Live website
+
+[Open MHTakeoff](https://mudholecreation.github.io/MHTakeoff/index.html)
